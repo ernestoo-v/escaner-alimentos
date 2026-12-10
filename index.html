@@ -280,6 +280,7 @@ textarea.notes{width:100%;margin-top:8px;resize:vertical;min-height:72px;line-he
   </section>
   <section id="vC" role="tabpanel" aria-labelledby="tabC" hidden>
     <form class="addrow" id="cForm"><input class="in" id="cIn" placeholder="Añadir a la lista…" aria-label="Producto para la lista de la compra" autocomplete="off" enterkeyhint="done"><button class="btn dark" type="submit">Añadir</button></form>
+    <div class="acts" id="cShare" hidden><button class="btn" id="cCopy" type="button">Copiar lista</button><button class="btn" id="cSend" type="button">Compartir</button></div>
     <div id="cSug"></div>
     <div id="cList"></div>
   </section>
@@ -373,6 +374,7 @@ textarea.notes{width:100%;margin-top:8px;resize:vertical;min-height:72px;line-he
   </div>
   <div id="dHist" hidden>
     <div class="histbox" id="dHistTxt"></div>
+    <button class="btn main" id="dAgain" type="button" style="margin-top:14px">Añadir otra vez</button>
     <div class="acts">
       <button class="btn dark" id="dBack" type="button">Volver a la nevera</button>
       <button class="btn red" id="dDel" type="button">Borrar del historial</button>
@@ -469,7 +471,7 @@ function gcFotos(){ // borra fotos que ya no usa nadie
 const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 let log=load('nevera-log',[]);log.forEach(x=>{if(!x.id)x.id=newId();if(!x.units)x.units=1});
 const saveLog=()=>{store('nevera-log',log.slice(-500));drawHist()};
-const logOut=(it,why,units)=>{log.push({id:newId(),code:it.code,name:it.name,brand:it.brand||'',qty:it.qty||'',img:it.img||null,ns:it.ns||null,allergens:it.allergens||[],date:it.date||null,place:it.place||'nevera',notes:it.notes||'',units,why,at:Date.now()});saveLog()};
+const logOut=(it,why,units)=>{log.push({id:newId(),added:it.added||null,code:it.code,name:it.name,brand:it.brand||'',qty:it.qty||'',img:it.img||null,ns:it.ns||null,allergens:it.allergens||[],date:it.date||null,place:it.place||'nevera',notes:it.notes||'',units,why,at:Date.now()});saveLog()};
 
 // ---------- lista ----------
 let filter='all',q='',view=load('nevera-vista','grid');
@@ -704,6 +706,10 @@ $('#dPlace').addEventListener('click',e=>{const b=e.target.closest('[data-pl]');
   it.place=b.dataset.pl;placeSeg($('#dPlace'),it.place);remember(it.code,{place:it.place});saveItems();toast(`Movido a ${placeName(it.place).toLowerCase()==='nevera'?'la nevera':placeName(it.place).toLowerCase()==='congelador'?'el congelador':'la despensa'}`,false)});
 $('#dShop').addEventListener('click',()=>{const it=(detHist?log:items).find(x=>x.id===detId);if(!it)return;
   const ok=addCompra(it.name,it.code,it.img);toast(ok?`A la lista de la compra: ${it.name}`:'Ya estaba en la lista de la compra',false)});
+$('#dAgain').addEventListener('click',()=>{const h=log.find(x=>x.id===detId);if(!h)return;
+  const c=h.code&&prodCache[h.code]||{};closeOv($('#det'));openOv($('#add'));
+  fillForm({...c,code:h.code||'',name:h.name,brand:h.brand||c.brand||'',qty:h.qty||c.qty||'',img:h.img||c.img||null,ns:h.ns||c.ns||null,allergens:h.allergens||c.allergens||[],place:h.place||c.place||'nevera',notes:h.notes||c.notes||''},null);
+  draft.units=h.units||1;$('#pUnits').textContent=draft.units;keepDraft()});
 $('#dBack').addEventListener('click',()=>{const h=log.find(x=>x.id===detId);if(!h)return;snap();
   log=log.filter(x=>x.id!==detId);items.push({id:newId(),code:h.code||'',name:h.name,brand:h.brand,qty:h.qty,img:h.img,ns:h.ns,allergens:h.allergens||[],date:h.date,place:h.place||'nevera',notes:h.notes||'',units:h.units,added:Date.now()});
   saveLog();saveItems();closeOv($('#det'));toast(`De vuelta en la nevera: ${h.name}`,true)});
@@ -868,6 +874,18 @@ async function fetchProd(code){
 let draft=null;
 const QUICK=[['Hoy',0],['3 días',3],['1 semana',7],['2 semanas',14],['1 mes',30],['3 meses',90]];
 const placeSeg=(el,cur)=>{el.innerHTML=PLACES.map(([k,t])=>`<button type="button" role="radio" data-pl="${k}" aria-checked="${k===cur}">${t}</button>`).join('')};
+// fecha sugerida: lo que te duró ese producto otras veces (días desde que lo metes hasta que caduca)
+const durKey=(code,name)=>code||'n:'+nrm(name).trim();
+let durs=load('nevera-dur',null);
+if(!durs){durs={};for(const it of items)if(it.date&&it.added&&!it.opened){const a=new Date(it.added);a.setHours(0,0,0,0);
+  const[y,m,d]=it.date.split('-').map(Number),n=Math.round((new Date(y,m-1,d)-a)/864e5);if(n>=0&&n<=730)(durs[durKey(it.code,it.name)]??=[]).push(n)}store('nevera-dur',durs)}
+function recordDur(code,name,date){const n=left(date);if(n<0||n>730||(!code&&!name))return;const k=durKey(code,name);durs[k]=[...(durs[k]||[]),n].slice(-5);store('nevera-dur',durs)}
+function suggestDays(code,name){const a=durs[durKey(code,name)]||(code&&name?durs[durKey('',name)]:null);if(!a?.length)return null;const b=[...a].sort((x,y)=>x-y);return b[Math.floor(b.length/2)]}
+function suggestDate(code,name){
+  if($('#pDate').value)return;const n=suggestDays(code,name);if(n==null)return;
+  $('#pDate').value=addDays(n);$('#ocrMsg').className='msg';
+  $('#ocrMsg').textContent=`Fecha sugerida: otras veces te ha durado ${durTxt(n)}. Cámbiala si no es así.`;
+}
 function fillForm(p,date,notFound){
   draft={...p,units:1,place:p.place||'nevera'};placeSeg($('#pPlace'),draft.place);
   $('#sScan').hidden=true;$('#sForm').hidden=false;
@@ -876,7 +894,8 @@ function fillForm(p,date,notFound){
   $('#pName').placeholder=p.code?'Nombre del alimento':'Nombre (opcional)';
   $('#pSub').textContent=notFound?'No lo encuentro en la base de datos: pon tú el nombre y la foto.':!p.code?'Todo es opcional: con un nombre o una foto basta.':'';
   photoBtn();
-  $('#pDate').value=date||'';$('#ocrMsg').textContent=date?'Fecha leída del código.':'';$('#pUnits').textContent='1';
+  $('#pDate').value=date||'';$('#ocrMsg').className='msg';$('#ocrMsg').textContent=date?'Fecha leída del código.':'';$('#pUnits').textContent='1';
+  if(!date)suggestDate(p.code,p.name);
   $('#quick').innerHTML=QUICK.map(([t,n])=>`<button type="button" class="chip" data-n="${n}" aria-pressed="false">${t}</button>`).join('');
   $('#pCode').textContent=p.code?'Código '+p.code:'';
   if(!p.name)setTimeout(()=>$('#pName').focus(),50);
@@ -886,6 +905,7 @@ function fillForm(p,date,notFound){
 function photoBtn(){const has=!!srcOf(draft?.img);$('#pPhotoBtn').innerHTML=has?'Cambiar la foto':'Hacer una foto&nbsp;<small>(opcional)</small>';$('#pPhotoBtn').classList.toggle('has',has)}
 function keepDraft(){if(!draft)return;try{sessionStorage.setItem('nevera-draft',JSON.stringify({p:{...draft,d:undefined},name:$('#pName').value,brand:$('#pBrand').value,qty:$('#pQty').value,notes:$('#pNotes').value,date:$('#pDate').value}))}catch(e){}}
 function dropDraft(){try{sessionStorage.removeItem('nevera-draft')}catch(e){}}
+$('#pName').addEventListener('change',()=>{if(draft&&!draft.code)suggestDate('',$('#pName').value.trim())});
 ['#pName','#pBrand','#pQty','#pNotes','#pDate'].forEach(s=>$(s).addEventListener('input',keepDraft));
 function restoreDraft(){
   let s=null;try{s=JSON.parse(sessionStorage.getItem('nevera-draft'))}catch(e){}
@@ -914,6 +934,7 @@ $('#saveBtn').addEventListener('click',()=>{
   if(same)Object.assign(same,{name,brand,qty,notes:notes||same.notes||'',img:draft.img||same.img});
   else items.push({id:newId(),code:draft.code||'',name,brand,qty,img:draft.img||null,ns:draft.ns||null,allergens:draft.allergens||[],date,place,notes,units:draft.units,added:Date.now()});
   remember(draft.code,{name,brand,qty,place,notes,...(draft.img?{img:draft.img}:{})});
+  if(date)recordDur(draft.code,name,date);
   const got=compraHit(draft.code,name);
   saveItems();dropDraft();draft=null;toast(got?`Añadido y tachado de la compra: ${name}`:`Añadido: ${name}`,false);showScan();
 });
@@ -979,6 +1000,7 @@ function compraHit(code,name){ // al meter en la nevera algo de la lista, se tac
 function drawCompra(){
   const pend=compra.filter(x=>!x.done).length;$('#cCount').textContent=pend;$('#cCount').hidden=!pend;
   if($('#vC').hidden)return;
+  $('#cShare').hidden=!pend;$('#cSend').hidden=!navigator.share;$('#cShare').style.gridTemplateColumns=navigator.share?'':'1fr';$('#cShare').style.marginTop='10px';
   const inList=new Set(compra.filter(x=>!x.done).map(x=>x.code||nrm(x.name)));
   const inFridge=new Set(items.map(x=>x.code||nrm(x.name)));
   const seen=new Set(),sug=[];
@@ -999,6 +1021,12 @@ $('#vC').addEventListener('click',e=>{
   const d=e.target.closest('[data-cdel]');if(d){const before=JSON.parse(JSON.stringify(compra));compra=compra.filter(c=>c.id!==d.dataset.cdel);saveCompra();return}
   if(e.target.id==='cClear'){compra=compra.filter(c=>!c.done);saveCompra()}
 });
+const listText=()=>{const d=new Date();return `Lista de la compra (${d.getDate()}/${d.getMonth()+1}):\n`+compra.filter(x=>!x.done).map(x=>'- '+x.name).join('\n')};
+$('#cCopy').addEventListener('click',async()=>{const t=listText();let ok=false;
+  try{await navigator.clipboard.writeText(t);ok=true}catch(e){
+    try{const ta=document.createElement('textarea');ta.value=t;ta.setAttribute('readonly','');ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();ok=document.execCommand('copy');ta.remove()}catch(e2){}}
+  toast(ok?'Lista copiada: pégala donde quieras':'No se ha podido copiar',false)});
+$('#cSend').addEventListener('click',async()=>{try{await navigator.share({text:listText()})}catch(e){}});
 drawCompra();
 
 gcFotos();
