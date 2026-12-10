@@ -49,6 +49,14 @@ th{color:var(--mute);font-size:14px}
 .tag.r{background:var(--r);color:#fff}
 .exp{background:var(--r);color:#fff;border-radius:14px;padding:12px 16px;font-weight:700;font-size:20px;margin:14px 0 0}
 .note{font-size:14px;color:var(--mute);margin-top:16px}
+.btn.fill{background:var(--ink);color:var(--bg);border-color:var(--ink);display:inline-flex;align-items:center}
+.btn.red{background:var(--r);border-color:var(--r);color:#fff}
+input[type=date]{flex:1 1 160px;font:16px Rubik,sans-serif;padding:10px 12px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);min-height:48px}
+.desp{margin-bottom:8px}
+.it{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;margin-bottom:8px;background:var(--card);border:1px solid var(--line);border-left:6px solid #038141}
+.it span{display:block;color:var(--mute);font-size:14px}
+.it.week{border-left-color:#e6a700}.it.soon{border-left-color:var(--r)}.it.gone{border-left-color:var(--r);background:light-dark(#fdeae6,#2a1814)}
+.del{font:500 14px Rubik,sans-serif;background:none;border:0;color:var(--mute);cursor:pointer;min-height:44px;padding:0 8px}
 .hist button{all:unset;cursor:pointer;display:flex;justify-content:space-between;gap:12px;width:100%;padding:10px 0;border-bottom:1px solid var(--line)}
 .hist button:focus-visible{outline:3px solid var(--r)}
 .hist span:last-child{color:var(--mute);white-space:nowrap}
@@ -72,7 +80,9 @@ th{color:var(--mute);font-size:14px}
 <main><div class="wrap">
   <p class="status" id="st">Pulsa «Abrir cámara» para empezar.</p>
   <section id="res"></section>
+  <section class="desp" id="desp"></section>
   <section class="hist" id="hist"></section>
+  <input id="fd" type="file" accept="image/*" capture="environment" hidden>
   <p class="note">Datos de <a href="https://es.openfoodfacts.org" target="_blank" rel="noopener">Open Food Facts</a>, base de datos libre hecha por voluntarios: puede faltar o haber errores. Comprueba alérgenos y fechas en el envase.</p>
 </div></main>
 
@@ -131,7 +141,9 @@ function gs1(t){ // GS1 DataMatrix: (01) producto, (17) caducidad, (15) consumo 
     else if(['11','13','15','17'].includes(ai)){o[ai]=s.slice(i,i+6);i+=6}
     else if(['10','21'].includes(ai)){const e=s.indexOf('\x1d',i);o[ai]=s.slice(i,e<0?undefined:e);i=e<0?s.length:e+1}else break}
   const f=d=>d&&`${d.slice(4,6)==='00'?'final de ':d.slice(4,6)+'/'}${d.slice(2,4)}/20${d.slice(0,2)}`;
-  return{gtin:o.gtin.replace(/^0/,''),cad:f(o['17']),pref:f(o['15']),lote:o['10']};
+  const d=o['17']||o['15'];
+  const iso=d?(d.slice(4,6)==='00'?lastDay(2000+ +d.slice(0,2),+d.slice(2,4)):`20${d.slice(0,2)}-${d.slice(2,4)}-${d.slice(4,6)}`):'';
+  return{gtin:o.gtin.replace(/^0/,''),cad:f(o['17']),pref:f(o['15']),lote:o['10'],iso};
 }
 
 // ---------- datos del producto ----------
@@ -165,7 +177,7 @@ function render(code,p,gi){
     $('#res').innerHTML=`<div class="ticket"><h2>Producto no encontrado</h2><p class="sub">El código <span class="code">${esc(code)}</span> no está en Open Food Facts todavía.</p>${fecha}
       <dl><dt>Prefijo</dt><dd>${esc(pais||'Desconocido')}</dd></dl>
       <p class="note">Puedes añadirlo tú con la app de Open Food Facts y ayudar a otros.</p></div>`;
-    st('No encontrado.',true);save(code,'');return;
+    addDateBox(code,'',null,gi);st('No encontrado.',true);save(code,'');return;
   }
   const name=p.product_name_es||p.product_name||p.generic_name_es||p.generic_name||'Sin nombre';
   const img=p.image_front_small_url||p.image_front_url||p.image_url;
@@ -194,10 +206,91 @@ function render(code,p,gi){
     ${p.additives_tags?.length?`<h3>Aditivos</h3>${p.additives_tags.map(x=>`<span class="tag">${esc(x.replace(/^\w\w:/,'').toUpperCase())}</span>`).join('')}`:''}
     <h3>Más datos</h3>
     <dl>${t('Categoría',(p.categories||'').split(',').slice(-2).join(',').trim())}${t('Etiquetas',p.labels)}${t('Origen ingredientes',p.origins)}${t('Fabricado en',p.manufacturing_places)}${t('Envase',p.packaging)}${t('Conservación',p.conservation_conditions_es||p.conservation_conditions)}${t('Se vende en',p.stores)}${t('Prefijo del código',pais)}${gi?.lote?t('Lote',gi.lote):''}</dl>
-    ${!fecha?`<p class="note">La fecha de caducidad no va en el código de barras normal: mírala en el envase.</p>`:''}
   </div>`;
+  addDateBox(code,name,img,gi);
   st('Producto encontrado.');save(code,name);
 }
+
+// ---------- fecha de caducidad (OCR local con Tesseract.js) ----------
+function lastDay(y,m){return `${y}-${String(m).padStart(2,'0')}-${String(new Date(y,m,0).getDate()).padStart(2,'0')}`}
+const pad=n=>String(n).padStart(2,'0');
+const todayISO=()=>{const d=new Date();return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`};
+const fmt=iso=>{const[y,m,d]=iso.split('-');return `${d}/${m}/${y}`};
+const daysLeft=iso=>{const[y,m,d]=iso.split('-').map(Number);const t=new Date();t.setHours(0,0,0,0);return Math.round((new Date(y,m-1,d)-t)/864e5)};
+let cur=null;
+function addDateBox(code,name,img,gi){
+  cur={code,name,img};
+  const box=document.createElement('div');box.className='ticket';
+  box.innerHTML=`<h2>Fecha de caducidad</h2>
+    <p class="sub" style="margin:0 0 12px">Haz una foto de cerca a la fecha impresa en el envase y la intento leer.</p>
+    <div class="row" style="margin:0">
+      <label class="btn fill" for="fd">Foto de la fecha</label>
+      <input type="date" id="dd" aria-label="Fecha de caducidad" value="${esc(gi?.iso||'')}">
+    </div>
+    <div id="ocr" class="note" style="margin-top:10px">${gi?.iso?'Fecha leída del código 2D.':''}</div>
+    <div class="row"><button class="btn red" id="keep" type="button">Guardar en mi despensa</button></div>`;
+  $('#res').appendChild(box);
+  $('#keep').addEventListener('click',()=>{
+    const d=$('#dd').value;if(!d){$('#ocr').textContent='Pon una fecha antes de guardar.';$('#dd').focus();return}
+    let l=desp().filter(x=>!(x.c===cur.code&&x.d===d));l.push({c:cur.code,n:cur.name,d,id:Date.now()});setDesp(l);
+    $('#ocr').textContent='Guardado en tu despensa.';$('#desp').scrollIntoView({behavior:'smooth',block:'start'});
+  });
+}
+let tessP=null,worker=null;
+function loadTess(){
+  if(!tessP)tessP=new Promise((ok,ko)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/tesseract.js@6.0.1/dist/tesseract.min.js';s.onload=ok;s.onerror=()=>{tessP=null;ko()};document.head.appendChild(s)})
+    .then(async()=>{worker=await Tesseract.createWorker('eng',1,{logger:m=>{if(m.status==='recognizing text'&&$('#ocr'))$('#ocr').textContent=`Leyendo la fecha… ${Math.round(m.progress*100)} %`}});
+      await worker.setParameters({tessedit_char_whitelist:'0123456789/.-: ',tessedit_pageseg_mode:'11'})});
+  return tessP;
+}
+function prep(img,invert){ // gris, contraste y tamaño para ayudar al OCR
+  const sc=Math.min(1,1600/Math.max(img.naturalWidth,img.naturalHeight));
+  const c=document.createElement('canvas');c.width=img.naturalWidth*sc;c.height=img.naturalHeight*sc;
+  const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(img,0,0,c.width,c.height);
+  const im=x.getImageData(0,0,c.width,c.height),p=im.data;let s=0;
+  for(let i=0;i<p.length;i+=4){const g=.3*p[i]+.59*p[i+1]+.11*p[i+2];p[i]=g;s+=g}
+  const avg=s/(p.length/4);
+  for(let i=0;i<p.length;i+=4){let g=(p[i]-avg)*1.8+128;if(invert)g=255-g;g=g<0?0:g>255?255:g;p[i]=p[i+1]=p[i+2]=g}
+  x.putImageData(im,0,0);return c;
+}
+function findDates(txt){
+  const out=new Set(),y0=new Date().getFullYear()-2,yy=y=>y<100?2000+y:y;
+  const t=txt.replace(/\s*([./\-])\s*/g,'$1');
+  for(const m of t.matchAll(/(?<!\d)(\d{1,2})[./\- ](\d{1,2})[./\- ](\d{4}|\d{2})(?!\d)/g)){
+    const d=+m[1],mo=+m[2],y=yy(+m[3]);
+    if(d>=1&&d<=31&&mo>=1&&mo<=12&&y>=y0&&y<=y0+12&&new Date(y,mo-1,d).getDate()===d)out.add(`${y}-${pad(mo)}-${pad(d)}`);
+  }
+  for(const m of t.matchAll(/(?<![\d./\-])(\d{1,2})[./\-](\d{4})(?![\d])/g)){const mo=+m[1],y=+m[2];if(mo>=1&&mo<=12&&y>=y0&&y<=y0+12)out.add(lastDay(y,mo))}
+  for(const m of t.matchAll(/(?<!\d)(\d{2})(\d{2})(\d{2})(?!\d)/g)){const d=+m[1],mo=+m[2],y=2000+ +m[3];if(d>=1&&d<=31&&mo>=1&&mo<=12&&y>=y0&&y<=y0+12&&new Date(y,mo-1,d).getDate()===d)out.add(`${y}-${pad(mo)}-${pad(d)}`)}
+  return [...out].sort();
+}
+$('#fd').addEventListener('change',async e=>{
+  const file=e.target.files[0];e.target.value='';if(!file||!$('#ocr'))return;
+  $('#ocr').textContent='Preparando el lector de texto (la primera vez tarda unos segundos)…';
+  try{
+    const img=await new Promise((ok,ko)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=ko;i.src=URL.createObjectURL(file)});
+    await loadTess();
+    let txt=(await worker.recognize(prep(img,false))).data.text,ds=findDates(txt);
+    if(!ds.length){txt+=' '+(await worker.recognize(prep(img,true))).data.text;ds=findDates(txt)}
+    if(!ds.length){$('#ocr').textContent='No he encontrado ninguna fecha. Acércate más, con buena luz y sin reflejos, o ponla a mano.';return}
+    const best=ds[ds.length-1];$('#dd').value=best; // si hay varias, la más tardía suele ser la de caducidad
+    $('#ocr').innerHTML=ds.length>1?'He encontrado varias fechas, toca la correcta: '+ds.map(d=>`<button type="button" class="tag" data-d="${d}" style="border:0;cursor:pointer">${fmt(d)}</button>`).join(''):`He leído ${fmt(best)}. Compruébala antes de guardar.`;
+  }catch(err){$('#ocr').textContent='No se ha podido cargar el lector de texto. Revisa la conexión o pon la fecha a mano.'}
+});
+$('#res').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(b)$('#dd').value=b.dataset.d});
+
+// ---------- mi despensa ----------
+const desp=()=>{try{return JSON.parse(localStorage.getItem('esc-desp')||'[]')}catch(e){return[]}};
+function setDesp(l){try{localStorage.setItem('esc-desp',JSON.stringify(l))}catch(e){}drawDesp()}
+function drawDesp(){
+  const l=desp().sort((a,b)=>a.d<b.d?-1:1);
+  if(!l.length){$('#desp').innerHTML='';return}
+  $('#desp').innerHTML='<h3>Mi despensa</h3>'+l.map(x=>{const n=daysLeft(x.d);const cls=n<0?'gone':n<=3?'soon':n<=7?'week':'';
+    const txt=n<0?`Caducado hace ${-n} ${-n===1?'día':'días'}`:n===0?'Caduca hoy':n===1?'Caduca mañana':`Quedan ${n} días`;
+    return `<div class="it ${cls}"><div><b>${esc(x.n||x.c)}</b><span>${fmt(x.d)} · ${txt}</span></div><button type="button" class="del" data-id="${x.id}" aria-label="Quitar ${esc(x.n||x.c)}">Quitar</button></div>`}).join('');
+}
+$('#desp').addEventListener('click',e=>{const b=e.target.closest('.del');if(b)setDesp(desp().filter(x=>String(x.id)!==b.dataset.id))});
+drawDesp();
 
 // ---------- historial ----------
 const hist=()=>{try{return JSON.parse(localStorage.getItem('esc-hist')||'[]')}catch(e){return[]}};
