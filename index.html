@@ -49,6 +49,25 @@ h2{font-size:15px;margin:20px 0 8px;color:var(--mute);font-weight:500;display:fl
 .empty svg{width:120px;height:150px;margin-bottom:8px}
 .empty b{display:block;color:var(--ink);font-size:20px;margin-bottom:4px}
 
+/* cuadros */
+.tools{display:flex;align-items:center;gap:12px;justify-content:flex-end}
+.tools .search{flex:1;margin:0}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media(min-width:560px){.cards{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;display:flex;flex-direction:column}
+.card.gone{background:light-dark(#fdeae6,#2a1814)}
+.card .open{all:unset;cursor:pointer;display:flex;flex-direction:column;flex:1}
+.card .open:focus-visible{outline:3px solid var(--r);outline-offset:-3px}
+.ph{position:relative;display:block;aspect-ratio:1;background:#fff;border-bottom:1px solid var(--line)}
+.pimg{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;padding:8px;display:flex;align-items:center;justify-content:center;font-size:56px;font-weight:800;color:#151412;background:#fff}
+div.pimg{background:#f3efe4;color:#8a8577}
+.pill{position:absolute;left:8px;top:8px;border-radius:999px;padding:3px 10px;font-size:14px;font-weight:700;background:var(--g);color:#fff;box-shadow:0 1px 4px rgba(0,0,0,.2)}
+.card.week .pill{background:#c77700}.card.soon .pill,.card.gone .pill{background:#d8341e}.card.none .pill{background:#6d6a63}
+.otag2{position:absolute;left:8px;bottom:8px;font-size:12px;font-weight:700;background:#151412;color:#fff;border-radius:6px;padding:2px 7px}
+.u2{position:absolute;right:8px;top:8px;font-size:14px;font-weight:700;background:var(--y);color:#151412;border-radius:999px;padding:3px 9px;box-shadow:0 1px 4px rgba(0,0,0,.2)}
+.card .nm{padding:10px 12px 0;font-size:16px}
+.card .when{padding:2px 12px 10px}
+.card .use{margin:0 10px 10px;min-height:44px;width:auto}
 /* botón añadir */
 .fab{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom));width:min(92vw,420px);min-height:60px;border:0;border-radius:18px;background:var(--yi);color:#fff;font:700 19px Rubik,sans-serif;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.25);display:flex;align-items:center;justify-content:center;gap:10px;z-index:5}
 :root .fab{background:light-dark(#151412,#ffd400);color:light-dark(#fff,#151412)}
@@ -170,7 +189,7 @@ label.lb{display:block;font-weight:600;margin:18px 0 8px}
 
 <main><div class="wrap">
   <section id="vN" role="tabpanel" aria-labelledby="tabN">
-    <input class="search" id="q" type="search" placeholder="Buscar en la nevera" aria-label="Buscar en la nevera" hidden>
+    <div class="tools"><input class="search" id="q" type="search" placeholder="Buscar en la nevera" aria-label="Buscar en la nevera" hidden><button class="link" id="viewBtn" type="button">Ver en lista</button></div>
     <div id="list"></div>
   </section>
   <section id="vH" role="tabpanel" aria-labelledby="tabH" hidden></section>
@@ -303,7 +322,7 @@ const saveLog=()=>{store('nevera-log',log.slice(-500));drawHist()};
 const logOut=(it,why,units)=>{log.push({id:newId(),code:it.code,name:it.name,brand:it.brand||'',qty:it.qty||'',img:it.img||null,ns:it.ns||null,allergens:it.allergens||[],date:it.date||null,units,why,at:Date.now()});saveLog()};
 
 // ---------- lista ----------
-let filter='all',q='';
+let filter='all',q='',view=load('nevera-vista','grid');
 const srcOf=img=>!img?null:img.startsWith('foto:')?(fotos[img.slice(5)]||null):/^https:\/\//.test(img)?img:null;
 const thumb=(img,name,cls='th')=>srcOf(img)?`<img class="${cls}" src="${esc(srcOf(img))}" alt="">`:`<div class="${cls}" aria-hidden="true">${esc((name||'?').trim().charAt(0).toUpperCase())}</div>`;
 function draw(){
@@ -319,13 +338,23 @@ function draw(){
   if(!items.length){$('#list').innerHTML=`<div class="empty"><svg viewBox="0 0 120 150" aria-hidden="true"><rect x="14" y="6" width="92" height="138" rx="14" fill="none" stroke="currentColor" stroke-width="4"/><line x1="14" y1="54" x2="106" y2="54" stroke="currentColor" stroke-width="4"/><rect x="26" y="22" width="5" height="20" rx="2.5" fill="currentColor"/><rect x="26" y="66" width="5" height="26" rx="2.5" fill="currentColor"/><circle cx="60" cy="104" r="12" fill="#ffd400"/><rect x="78" y="88" width="14" height="28" rx="4" fill="#ffd400"/></svg><b>Tu nevera está vacía</b>Pulsa «Añadir alimento» y escanea el primero.</div>`;return}
   if(!l.length){$('#list').innerHTML=`<div class="empty"><b>Nada por aquí</b>${filter==='gone'?'No tienes nada caducado.':filter==='week'?'Nada caduca esta semana.':'No hay resultados.'}</div>`;return}
   const groups=[['Caducados',x=>x.n!=null&&x.n<0],['Hoy y mañana',x=>x.n===0||x.n===1],['Esta semana',x=>x.n>=2&&x.n<=7],['Más adelante',x=>x.n>7],['Sin fecha',x=>x.n==null]];
+  if(view==='grid'){$('#list').innerHTML=`<div class="cards" style="margin-top:12px">${l.map(card).join('')}</div>`;return}
   $('#list').innerHTML=groups.map(([t,f])=>{const g=l.filter(f);if(!g.length)return'';
-    return `<h2><span>${t}</span><span>${g.length}</span></h2>`+g.map(x=>`<div class="item ${state(x.n)}">
+    return `<h2><span>${t}</span><span>${g.length}</span></h2>`+(view==='grid'?`<div class="cards">${g.map(card).join('')}</div>`:g.map(x=>`<div class="item ${state(x.n)}">
       <button class="open" type="button" data-open="${esc(x.id)}">${thumb(x.img,x.name)}<span><span class="nm">${esc(x.name)}${x.opened?'<span class="otag">ABIERTO</span>':''}${x.units>1?`<span class="units">×${x.units}</span>`:''}</span>
       <span class="when">${x.date?`<b>${leftTxt(x.n)}</b> · ${fmtShort(x.date)}`:'Sin fecha de caducidad'}</span></span></button>
-      <button class="use" type="button" data-use="${esc(x.id)}" aria-label="Gastar una unidad de ${esc(x.name)}">${x.units>1?'−1':'Usado'}</button></div>`).join('')}).join('');
+      <button class="use" type="button" data-use="${esc(x.id)}" aria-label="Gastar una unidad de ${esc(x.name)}">${x.units>1?'−1':'Usado'}</button></div>`).join(''))}).join('');
 }
+const pillTxt=n=>n==null?'Sin fecha':n<0?'Caducado':n===0?'Hoy':n===1?'Mañana':n<=60?`${n} días`:`${Math.round(n/30)} meses`;
+const card=x=>`<div class="card ${state(x.n)}">
+  <button class="open" type="button" data-open="${esc(x.id)}">
+    <span class="ph">${thumb(x.img,x.name,'pimg')}<span class="pill">${pillTxt(x.n)}</span>${x.opened?'<span class="otag2">ABIERTO</span>':''}${x.units>1?`<span class="u2">×${x.units}</span>`:''}</span>
+    <span class="nm">${esc(x.name)}</span><span class="when">${x.date?fmtShort(x.date):'Sin fecha'}</span>
+  </button>
+  <button class="use" type="button" data-use="${esc(x.id)}" aria-label="Gastar una unidad de ${esc(x.name)}">${x.units>1?'Usar uno':'Usado'}</button></div>`;
 $('#sum').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;filter=filter===b.dataset.f?'all':b.dataset.f;draw()});
+$('#viewBtn').addEventListener('click',()=>{view=view==='grid'?'list':'grid';store('nevera-vista',view);viewLbl();draw()});
+const viewLbl=()=>{$('#viewBtn').textContent=view==='grid'?'Ver en lista':'Ver en cuadros'};viewLbl();
 $('#q').addEventListener('input',e=>{q=e.target.value.trim().toLowerCase();draw()});
 $('#list').addEventListener('click',e=>{
   const u=e.target.closest('[data-use]');if(u){useOne(u.dataset.use,'comido');return}
