@@ -71,7 +71,10 @@ div.th{background:var(--tint)}
 .sbox:focus-within{box-shadow:0 0 0 2px var(--acc)}
 .ib{flex:none;width:50px;height:50px;border-radius:16px;border:0;background:var(--surf);box-shadow:var(--sh);color:var(--ink);cursor:pointer;display:flex;align-items:center;justify-content:center}
 .ib svg{width:22px;height:22px}
-.places{margin-top:12px;flex-wrap:wrap;overflow:visible}
+.chips.places{margin:12px calc(-1*max(5vw,16px)) 0;padding:2px max(5vw,16px) 4px;scroll-padding-inline:max(5vw,16px);flex-wrap:nowrap;overflow-x:auto;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.places::-webkit-scrollbar{display:none}
+.places .chip{scroll-snap-align:start;white-space:nowrap}
+@media(min-width:700px){.chips.places{margin-inline:0;padding-inline:0}}
 .places .chip{min-height:38px;padding:0 14px;font-size:14px}
 .places .chip span{opacity:.65;margin-left:4px;font-weight:700}
 .sortrow{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:12px 2px 0;font-size:14px;color:var(--mute)}
