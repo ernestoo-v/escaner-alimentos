@@ -8,6 +8,7 @@
 <meta name="theme-color" content="#f2f6f3" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0d1310" media="(prefers-color-scheme: dark)">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<script>try{const t=JSON.parse(localStorage.getItem('nevera-ajustes')||'{}').theme;if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
 <style>
 :root{color-scheme:light dark;
   --f:"Plus Jakarta Sans",system-ui,sans-serif;
@@ -85,7 +86,7 @@ div.pimg{background:var(--tint);color:var(--tint-ink)}
 .fab{position:fixed;right:max(18px,calc(50vw - 302px));bottom:calc(80px + env(safe-area-inset-bottom));width:60px;height:60px;border-radius:20px;border:0;background:var(--acc);color:var(--on);font:300 36px/1 var(--f);cursor:pointer;box-shadow:0 8px 22px color-mix(in srgb,var(--acc) 45%,transparent);display:flex;align-items:center;justify-content:center;padding-bottom:3px;z-index:6;transition:transform .15s}
 .fab:active{transform:scale(.94)}
 /* barra de abajo */
-.bnav{position:fixed;left:0;right:0;bottom:0;z-index:5;background:color-mix(in srgb,var(--surf) 88%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line);display:grid;grid-template-columns:1fr 1fr;padding-bottom:env(safe-area-inset-bottom)}
+.bnav{position:fixed;left:0;right:0;bottom:0;z-index:5;background:color-mix(in srgb,var(--surf) 88%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(3,1fr);padding-bottom:env(safe-area-inset-bottom)}
 .bnav button{border:0;background:none;min-height:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:12px;font-weight:600;color:var(--mute);cursor:pointer}
 .bnav button[aria-selected=true]{color:var(--ink)}
 .ic{position:relative;display:flex;padding:4px 20px;border-radius:999px;transition:background .15s}
@@ -134,6 +135,19 @@ label.lb{display:block;font-weight:700;margin:18px 0 8px}
 .ns{color:#fff;border:0}
 .acts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:18px}
 
+/* ajustes */
+#vS h2{margin:22px 4px 8px}
+.setc{background:var(--surf);border-radius:20px;box-shadow:var(--sh);padding:14px 16px}
+.sr{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;margin-bottom:10px}
+.sr span{display:block;font-size:13px;color:var(--mute);line-height:1.35}
+#vS .seg3{grid-template-columns:repeat(3,minmax(0,1fr))}#vS .seg4{grid-template-columns:repeat(4,minmax(0,1fr))}
+#sOpen{font-size:16px;min-width:72px;white-space:nowrap}#vS .step button{width:44px;height:44px}
+#vS .seg button{font-size:15px;min-height:44px}
+.note2{font-size:14px;color:var(--mute);margin:0 0 12px}
+.sw{appearance:none;-webkit-appearance:none;flex:none;width:52px;height:32px;border-radius:16px;background:var(--line);position:relative;cursor:pointer;transition:background .15s;margin:0}
+.sw::before{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .15s}
+.sw:checked{background:var(--acc)}.sw:checked::before{transform:translateX(20px)}
+#sMsg .acts{margin-top:10px}
 /* aviso con deshacer */
 .toast{position:fixed;left:max(16px,calc(50vw - 304px));bottom:calc(84px + env(safe-area-inset-bottom));z-index:20;background:light-dark(#15241c,#e7efe9);color:light-dark(#fff,#15241c);border-radius:16px;padding:8px 8px 8px 16px;display:flex;align-items:center;gap:12px;width:min(calc(100vw - 110px),440px);box-shadow:0 10px 28px rgba(0,0,0,.25);font-size:15px}
 .toast span{flex:1}
@@ -183,7 +197,7 @@ label.lb{display:block;font-weight:700;margin:18px 0 8px}
 .otag{font-size:11px;font-weight:800;background:var(--ink);color:var(--bg);border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:2px;white-space:nowrap}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--field);border-radius:16px;padding:4px;box-shadow:inset 0 0 0 1px var(--line)}
 .seg button{min-height:46px;border:0;border-radius:12px;background:transparent;font-weight:700;font-size:16px;cursor:pointer;color:var(--mute)}
-.seg button[aria-checked=true]{background:var(--surf);color:var(--ink);box-shadow:var(--sh)}
+.seg button[aria-checked=true]{background:var(--acc);color:var(--on)}
 .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px}
 .grid button{min-height:56px;border-radius:16px;border:0;background:var(--field);box-shadow:inset 0 0 0 1.5px var(--line);font-size:22px;font-weight:800;cursor:pointer}
 .grid button[aria-pressed=true]{background:var(--acc);color:var(--on);box-shadow:none}
@@ -208,12 +222,42 @@ label.lb{display:block;font-weight:700;margin:18px 0 8px}
     <div id="list"></div>
   </section>
   <section id="vH" role="tabpanel" aria-labelledby="tabH" hidden></section>
+  <section id="vS" role="tabpanel" aria-labelledby="tabS" hidden>
+    <h2>Apariencia</h2>
+    <div class="setc">
+      <div class="sr"><div><b>Tema</b><span>Claro, oscuro o igual que el móvil</span></div></div>
+      <div class="seg seg3" id="sTheme" role="radiogroup" aria-label="Tema"><button type="button" role="radio" data-v="auto">Automático</button><button type="button" role="radio" data-v="light">Claro</button><button type="button" role="radio" data-v="dark">Oscuro</button></div>
+      <div class="sr" style="margin-top:14px"><div><b>Ver la nevera en</b></div></div>
+      <div class="seg" id="sView" role="radiogroup" aria-label="Vista de la nevera"><button type="button" role="radio" data-v="grid">Cuadros</button><button type="button" role="radio" data-v="list">Lista</button></div>
+    </div>
+    <h2>Avisos de caducidad</h2>
+    <div class="setc">
+      <div class="sr"><div><b>Avisar con antelación</b><span>A partir de cuándo un alimento sale en naranja como «pronto»</span></div></div>
+      <div class="seg seg4" id="sSoon" role="radiogroup" aria-label="Días de antelación"><button type="button" role="radio" data-v="3">3 días</button><button type="button" role="radio" data-v="5">5 días</button><button type="button" role="radio" data-v="7">7 días</button><button type="button" role="radio" data-v="10">10 días</button></div>
+    </div>
+    <h2>Al abrir un alimento</h2>
+    <div class="setc"><div class="sr" style="margin:0"><div><b>Días que se proponen</b><span>Si ese producto no lo has abierto antes</span></div>
+      <div class="step"><button type="button" data-od="-1" aria-label="Un día menos">−</button><output id="sOpen">3</output><button type="button" data-od="1" aria-label="Un día más">+</button></div></div></div>
+    <h2>Escáner</h2>
+    <div class="setc"><label class="sr" style="margin:0;cursor:pointer"><div><b>Vibrar al leer un código</b><span>Solo en móviles que lo permiten</span></div><input type="checkbox" class="sw" id="sVib" role="switch"></label></div>
+    <h2>Tus datos</h2>
+    <div class="setc">
+      <p class="note2">Se guardan solo en este móvil. Haz una copia de vez en cuando para no perderlos o para pasarlos a otro móvil.</p>
+      <div class="acts" style="margin-top:0"><button class="btn dark" id="sExp" type="button">Hacer copia</button><label class="btn" for="sImpF">Recuperar copia</label></div>
+      <input type="file" id="sImpF" accept="application/json,.json" hidden>
+      <div class="msg" id="sMsg"></div>
+      <p class="note2" id="sStats" style="margin-top:12px"></p>
+      <button class="btn red" id="sDel" type="button" style="width:100%">Borrar todos los datos</button>
+    </div>
+    <p class="note2" style="text-align:center;margin-top:20px">Datos de productos: <a href="https://es.openfoodfacts.org" target="_blank" rel="noopener" style="color:var(--acc)">Open Food Facts</a></p>
+  </section>
 </div></main>
 
 <button class="fab" id="addBtn" type="button" aria-label="Añadir alimento">+</button>
 <nav class="bnav" role="tablist" aria-label="Secciones">
   <button type="button" role="tab" id="tabN" aria-selected="true" aria-controls="vN"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="2.5" width="14" height="19" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5 9.5h14M8.5 5.5v2M8.5 12.5v3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><b class="nb" id="cAll" hidden>0</b></span>Nevera</button>
   <button type="button" role="tab" id="tabH" aria-selected="false" aria-controls="vH"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7v5l3.5 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Historial</button>
+  <button type="button" role="tab" id="tabS" aria-selected="false" aria-controls="vS"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="16" cy="7" r="2.3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="10" cy="17" r="2.3" fill="none" stroke="currentColor" stroke-width="2"/></svg></span>Ajustes</button>
 </nav>
 
 <!-- Añadir -->
@@ -303,7 +347,8 @@ const MES=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','di
 const fmtShort=s=>{const[y,m,d]=s.split('-').map(Number);return `${d} ${MES[m-1]}${y!==new Date().getFullYear()?' '+y:''}`};
 const left=s=>{const[y,m,d]=s.split('-').map(Number);const t=new Date();t.setHours(0,0,0,0);return Math.round((new Date(y,m-1,d)-t)/864e5)};
 const leftTxt=n=>n<-1?`Caducó hace ${-n} días`:n===-1?'Caducó ayer':n===0?'Caduca hoy':n===1?'Caduca mañana':`Quedan ${n} días`;
-const state=n=>n==null?'none':n<0?'gone':n<=2?'soon':n<=7?'week':'ok';
+const S={theme:'auto',soon:7,openDays:3,vib:true,...(()=>{try{return JSON.parse(localStorage.getItem('nevera-ajustes'))||{}}catch(e){return{}}})()};
+const state=n=>n==null?'none':n<0?'gone':n<=2?'soon':n<=S.soon?'week':'ok';
 
 // ---------- datos (en este móvil) ----------
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
@@ -346,19 +391,19 @@ const srcOf=img=>!img?null:img.startsWith('foto:')?(fotos[img.slice(5)]||null):/
 const thumb=(img,name,cls='th')=>srcOf(img)?`<img class="${cls}" src="${esc(srcOf(img))}" alt="">`:`<div class="${cls}" aria-hidden="true">${esc((name||'?').trim().charAt(0).toUpperCase())}</div>`;
 function draw(){
   const all=items.map(x=>({...x,n:x.date?left(x.date):null}));
-  const ng=all.filter(x=>x.n!=null&&x.n<0).length,nw=all.filter(x=>x.n!=null&&x.n>=0&&x.n<=7).length;
+  const ng=all.filter(x=>x.n!=null&&x.n<0).length,nw=all.filter(x=>x.n!=null&&x.n>=0&&x.n<=S.soon).length;
   $('#cGone').textContent=ng;$('#lGone').textContent=ng===1?'caducado':'caducados';
-  $('#cWeek').textContent=nw;$('#lWeek').textContent='esta semana';
+  $('#cWeek').textContent=nw;$('#lWeek').textContent=S.soon===7?'esta semana':`en ${S.soon} días`;
   $('[data-f=gone]').hidden=!ng&&filter!=='gone';$('[data-f=week]').hidden=!nw&&filter!=='week';
   $('#cAll').textContent=all.length;$('#cAll').hidden=!all.length;
   document.querySelectorAll('#sum button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.f===filter));
   $('#q').hidden=items.length<8;
-  let l=all.filter(x=>filter==='all'||(filter==='gone'?x.n!=null&&x.n<0:x.n!=null&&x.n>=0&&x.n<=7));
+  let l=all.filter(x=>filter==='all'||(filter==='gone'?x.n!=null&&x.n<0:x.n!=null&&x.n>=0&&x.n<=S.soon));
   if(q)l=l.filter(x=>(x.name+' '+(x.brand||'')).toLowerCase().includes(q));
   l.sort((a,b)=>(a.n??1e9)-(b.n??1e9)||a.name.localeCompare(b.name));
   if(!items.length){$('#list').innerHTML=`<div class="empty"><svg viewBox="0 0 120 150" aria-hidden="true"><rect x="14" y="6" width="92" height="138" rx="14" fill="none" stroke="currentColor" stroke-width="4"/><line x1="14" y1="54" x2="106" y2="54" stroke="currentColor" stroke-width="4"/><rect x="26" y="22" width="5" height="20" rx="2.5" fill="currentColor"/><rect x="26" y="66" width="5" height="26" rx="2.5" fill="currentColor"/><circle cx="60" cy="104" r="12" fill="currentColor" opacity=".35"/><rect x="78" y="88" width="14" height="28" rx="4" fill="currentColor" opacity=".35"/></svg><b>Tu nevera está vacía</b>Pulsa el botón + y escanea el primero.</div>`;return}
   if(!l.length){$('#list').innerHTML=`<div class="empty"><b>Nada por aquí</b>${filter==='gone'?'No tienes nada caducado.':filter==='week'?'Nada caduca esta semana.':'No hay resultados.'}</div>`;return}
-  const groups=[['Caducados',x=>x.n!=null&&x.n<0],['Hoy y mañana',x=>x.n===0||x.n===1],['Esta semana',x=>x.n>=2&&x.n<=7],['Más adelante',x=>x.n>7],['Sin fecha',x=>x.n==null]];
+  const groups=[['Caducados',x=>x.n!=null&&x.n<0],['Hoy y mañana',x=>x.n===0||x.n===1],[S.soon===7?'Esta semana':`Próximos ${S.soon} días`,x=>x.n>=2&&x.n<=S.soon],['Más adelante',x=>x.n>S.soon],['Sin fecha',x=>x.n==null]];
   if(view==='grid'){$('#list').innerHTML=`<div class="cards" style="margin-top:12px">${l.map(card).join('')}</div>`;return}
   $('#list').innerHTML=groups.map(([t,f])=>{const g=l.filter(f);if(!g.length)return'';
     return `<h2><span>${t}</span><span>${g.length}</span></h2>`+(view==='grid'?`<div class="cards">${g.map(card).join('')}</div>`:g.map(x=>`<div class="item ${state(x.n)}">
@@ -403,12 +448,54 @@ function removeAll(id,why){
 }
 
 // ---------- pestañas e historial ----------
-function tab(h){
-  $('#tabN').setAttribute('aria-selected',!h);$('#tabH').setAttribute('aria-selected',h);
-  $('#vN').hidden=h;$('#vH').hidden=!h;$('#sum').hidden=h;$('#addBtn').hidden=h;$('#title').textContent=h?'Historial':'Mi nevera';
-  if(h)drawHist();scrollTo(0,0);
+function tab(t){
+  for(const k of['N','H','S']){$('#tab'+k).setAttribute('aria-selected',k===t);$('#v'+k).hidden=k!==t}
+  $('#sum').hidden=t!=='N';$('#addBtn').hidden=t!=='N';$('#title').textContent={N:'Mi nevera',H:'Historial',S:'Ajustes'}[t];
+  if(t==='H')drawHist();if(t==='S')drawSet();scrollTo(0,0);
 }
-$('#tabN').addEventListener('click',()=>tab(false));$('#tabH').addEventListener('click',()=>tab(true));
+$('#tabN').addEventListener('click',()=>tab('N'));$('#tabH').addEventListener('click',()=>tab('H'));$('#tabS').addEventListener('click',()=>tab('S'));
+
+// ---------- ajustes ----------
+const saveS=()=>store('nevera-ajustes',S);
+function applyTheme(){if(S.theme==='light'||S.theme==='dark')document.documentElement.dataset.theme=S.theme;else delete document.documentElement.dataset.theme}
+const kb=()=>{let n=0;try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith('nevera-'))n+=(localStorage.getItem(k)||'').length}}catch(e){}return Math.round(n/1024)};
+function drawSet(){
+  const mark=(id,v)=>document.querySelectorAll(id+' button').forEach(b=>b.setAttribute('aria-checked',b.dataset.v===String(v)));
+  mark('#sTheme',S.theme);mark('#sView',view);mark('#sSoon',S.soon);
+  $('#sOpen').textContent=durTxt(S.openDays);$('#sVib').checked=S.vib;
+  $('#sStats').textContent=`${items.length} ${items.length===1?'alimento':'alimentos'} en la nevera · ${log.length} en el historial · ${Object.keys(fotos).length} fotos · ${kb()<1?'menos de 1':kb()} KB usados`;
+}
+$('#sTheme').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;S.theme=b.dataset.v;saveS();applyTheme();drawSet()});
+$('#sView').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;view=b.dataset.v;store('nevera-vista',view);viewLbl();draw();drawSet()});
+$('#sSoon').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;S.soon=+b.dataset.v;saveS();draw();drawSet()});
+$('#vS').addEventListener('click',e=>{const b=e.target.closest('[data-od]');if(!b)return;S.openDays=Math.max(1,Math.min(60,S.openDays+ +b.dataset.od));saveS();drawSet()});
+$('#sVib').addEventListener('change',()=>{S.vib=$('#sVib').checked;saveS()});
+$('#sExp').addEventListener('click',()=>{
+  const data={app:'mi-nevera',version:1,at:Date.now(),items,log,prod:prodCache,fotos,ajustes:S,vista:view};
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));
+  a.download=`mi-nevera-${iso(new Date())}.json`;document.body.appendChild(a);a.click();a.remove();
+  const m=$('#sMsg');m.className='msg';m.textContent='Copia guardada en la carpeta de descargas del móvil.';
+});
+let impData=null;
+$('#sImpF').addEventListener('change',async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;const m=$('#sMsg');
+  try{const d=JSON.parse(await f.text());if(d.app!=='mi-nevera'||!Array.isArray(d.items))throw 0;impData=d;
+    m.className='msg';m.innerHTML=`Copia del ${esc(fmt(iso(new Date(d.at))))} con ${d.items.length} alimentos y ${(d.log||[]).length} en el historial. Sustituirá lo que tienes ahora.<div class="acts"><button class="btn dark" type="button" id="impOk">Recuperar</button><button class="btn" type="button" id="impNo">Cancelar</button></div>`;
+  }catch(err){impData=null;m.className='msg err';m.textContent='Ese archivo no es una copia de Mi nevera.'}
+});
+$('#sMsg').addEventListener('click',e=>{
+  if(e.target.id==='impNo'){impData=null;$('#sMsg').textContent='';return}
+  if(e.target.id!=='impOk'||!impData)return;const d=impData;
+  const ok=storeOk('nevera-items',d.items)&&storeOk('nevera-log',d.log||[])&&storeOk('nevera-prod',d.prod||{})&&storeOk('nevera-fotos',d.fotos||{})&&storeOk('nevera-ajustes',d.ajustes||S)&&storeOk('nevera-vista',d.vista||'grid');
+  if(!ok){$('#sMsg').className='msg err';$('#sMsg').textContent='No hay espacio suficiente en el móvil para esta copia.';return}
+  location.reload();
+});
+let delArm=0;
+$('#sDel').addEventListener('click',()=>{
+  if(Date.now()-delArm>4000){delArm=Date.now();$('#sDel').textContent='Pulsa otra vez para borrarlo todo';setTimeout(()=>{$('#sDel').textContent='Borrar todos los datos'},4000);return}
+  try{Object.keys(localStorage).filter(k=>k.startsWith('nevera-')||k.startsWith('esc-')).forEach(k=>localStorage.removeItem(k))}catch(e){}
+  location.reload();
+});
 const dayKey=t=>iso(new Date(t));
 const dayName=k=>{const n=-left(k);return n===0?'Hoy':n===1?'Ayer':n<7?['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'][new Date(k+'T12:00').getDay()]:fmtShort(k)};
 const hhmm=t=>{const d=new Date(t);return `${pad(d.getHours())}:${pad(d.getMinutes())}`};
@@ -530,7 +617,7 @@ function oDraw(){
 }
 function openOpen(){
   const it=items.find(x=>x.id===detId);if(!it)return;
-  const pref=it.openDays||(it.code&&prodCache[it.code]?.openDays)||3;
+  const pref=it.openDays||(it.code&&prodCache[it.code]?.openDays)||S.openDays;
   if(pref%7===0&&pref>=7){oUnit='w';oNum=pref/7}else{oUnit='d';oNum=pref}
   $('#oT').textContent=it.opened?'¿Cuántos días aguanta abierto?':'¿Lo guardas abierto?';
   $('#oSub').textContent=(it.opened?`Abierto el ${fmtShort(iso(new Date(it.opened)))}. `:'')+'Una vez abierto, ¿en cuánto tiempo hay que consumirlo?';
@@ -576,7 +663,7 @@ async function tick(){
       try{txt=zr.decodeWithState(new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(new ZXing.HTMLCanvasElementLuminanceSource(cv)))).getText()}catch(e){}}
     // solo se acepta si el dígito de control cuadra y se lee igual dos veces seguidas (evita lecturas falsas)
     if(txt&&validCode(txt)){
-      if(txt===pend&&Date.now()-pendAt<2000){pend='';if(navigator.vibrate)navigator.vibrate(80);stopCam();found(txt)}
+      if(txt===pend&&Date.now()-pendAt<2000){pend='';if(S.vib&&navigator.vibrate)navigator.vibrate(80);stopCam();found(txt)}
       else{pend=txt;pendAt=Date.now()}
     }
   }finally{busy=false}
