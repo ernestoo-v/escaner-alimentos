@@ -108,7 +108,10 @@ div.pimg{background:var(--tint);color:var(--tint-ink)}
 .u2{position:absolute;right:8px;top:8px;font-size:13px;font-weight:800;background:#fff;color:#15241c;border-radius:999px;padding:3px 9px;box-shadow:0 2px 6px rgba(0,0,0,.15)}
 .card .nm{padding:10px 14px 0;font-size:15px}
 .card .when{padding:2px 14px 10px;font-size:13px}
-.card .use{margin:0 10px 10px;min-height:42px;width:auto}
+.cacts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px;margin:0 10px 10px}.cacts.one{grid-template-columns:1fr}
+.cacts .use,.cacts .opn{min-height:42px;min-width:0;padding:0 6px;width:100%}
+.opn{flex:none;min-height:44px;padding:0 12px;border-radius:12px;border:1.5px solid var(--tint);background:transparent;color:var(--tint-ink);cursor:pointer;font-weight:700;font-size:15px}
+.item .opn{margin-right:-4px}
 /* botón añadir */
 .fab{position:fixed;right:max(18px,calc(50vw - 302px));bottom:calc(80px + env(safe-area-inset-bottom));width:60px;height:60px;border-radius:20px;border:0;background:var(--acc);color:var(--on);font:300 36px/1 var(--f);cursor:pointer;box-shadow:0 8px 22px color-mix(in srgb,var(--acc) 45%,transparent);display:flex;align-items:center;justify-content:center;padding-bottom:3px;z-index:6;transition:transform .15s}
 .fab:active{transform:scale(.94)}
@@ -487,7 +490,7 @@ function draw(){
   const row=x=>`<div class="item ${state(x.n)}">
       <button class="open" type="button" data-open="${esc(x.id)}">${thumb(x.img,x.name)}<span><span class="nm">${hl(x.name)}${x.opened?'<span class="otag">ABIERTO</span>':''}${x.units>1?`<span class="units">×${x.units}</span>`:''}</span>
       <span class="when">${x.date?`<b>${leftTxt(x.n)}</b> · ${fmtShort(x.date)}`:'Sin fecha de caducidad'}${placeF==='all'&&x.place!=='nevera'?` · <span class="plc">${placeName(x.place)}</span>`:''}</span></span></button>
-      <button class="use" type="button" data-use="${esc(x.id)}" aria-label="Gastar una unidad de ${esc(x.name)}">${x.units>1?'−1':'Usado'}</button></div>`;
+      ${x.opened?'':`<button class="opn" type="button" data-opn="${esc(x.id)}" aria-label="Marcar ${esc(x.name)} como abierto">Abrir</button>`}<button class="use" type="button" data-use="${esc(x.id)}" aria-label="Gastar una unidad de ${esc(x.name)}">${x.units>1?'−1':'Usado'}</button></div>`;
   let groups=[['Caducados',x=>x.n!=null&&x.n<0],['Hoy y mañana',x=>x.n===0||x.n===1],[S.soon===7?'Esta semana':`Próximos ${S.soon} días`,x=>x.n>=2&&x.n<=S.soon],['Más adelante',x=>x.n>S.soon],['Sin fecha',x=>x.n==null]];
   if(so==='place')groups=PLACES.map(([k,t])=>[t,x=>x.place===k]);
   if(so==='name'||so==='new'){$('#list').innerHTML='<div style="margin-top:12px"></div>'+l.map(row).join('');return}
@@ -501,7 +504,7 @@ const card=x=>`<div class="card ${state(x.n)}">
     <span class="ph">${thumb(x.img,x.name,'pimg')}<span class="pill">${pillTxt(x.n)}</span>${x.opened?'<span class="otag2">ABIERTO</span>':''}${x.units>1?`<span class="u2">×${x.units}</span>`:''}</span>
     <span class="nm">${hl(x.name)}</span><span class="when">${x.date?fmtShort(x.date):'Sin fecha'}${placeF==='all'&&x.place!=='nevera'?` · <span class="plc">${placeName(x.place)}</span>`:''}</span>
   </button>
-  <button class="use" type="button" data-use="${esc(x.id)}" aria-label="Gastar una unidad de ${esc(x.name)}">${x.units>1?'Usar uno':'Usado'}</button></div>`;
+  <div class="cacts${x.opened?' one':''}">${x.opened?'':`<button class="opn" type="button" data-opn="${esc(x.id)}" aria-label="Marcar ${esc(x.name)} como abierto">Abrir</button>`}<button class="use" type="button" data-use="${esc(x.id)}" aria-label="Gastar una unidad de ${esc(x.name)}">${x.units>1?'−1':'Usado'}</button></div></div>`;
 $('#sum').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;filter=filter===b.dataset.f?'all':b.dataset.f;draw()});
 $('#viewBtn').addEventListener('click',()=>{view=view==='grid'?'list':'grid';store('nevera-vista',view);viewLbl();draw()});
 const viewLbl=()=>{const g=view==='grid';$('#viewBtn').setAttribute('aria-label',g?'Ver en lista':'Ver en cuadros');
@@ -509,6 +512,7 @@ const viewLbl=()=>{const g=view==='grid';$('#viewBtn').setAttribute('aria-label'
 $('#q').addEventListener('input',e=>{q=nrm(e.target.value.trim());draw()});
 $('#list').addEventListener('click',e=>{
   const u=e.target.closest('[data-use]');if(u){useOne(u.dataset.use,'comido');return}
+  const op=e.target.closest('[data-opn]');if(op){detId=op.dataset.opn;detHist=false;openOpen();return}
   const o=e.target.closest('[data-open]');if(o)openDet(o.dataset.open);
 });
 
