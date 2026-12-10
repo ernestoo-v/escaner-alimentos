@@ -239,7 +239,9 @@ label.lb{display:block;font-weight:700;margin:18px 0 8px}
     <div class="setc"><div class="sr" style="margin:0"><div><b>Días que se proponen</b><span>Si ese producto no lo has abierto antes</span></div>
       <div class="step"><button type="button" data-od="-1" aria-label="Un día menos">−</button><output id="sOpen">3</output><button type="button" data-od="1" aria-label="Un día más">+</button></div></div></div>
     <h2>Escáner</h2>
-    <div class="setc"><label class="sr" style="margin:0;cursor:pointer"><div><b>Vibrar al leer un código</b><span>Solo en móviles que lo permiten</span></div><input type="checkbox" class="sw" id="sVib" role="switch"></label></div>
+    <div class="setc"><label class="sr" style="cursor:pointer"><div><b>Vibrar al leer un código</b><span>En Android; el iPhone no lo permite en webs</span></div><input type="checkbox" class="sw" id="sVib" role="switch"></label>
+      <label class="sr" style="cursor:pointer"><div><b>Pitido al leer un código</b><span>Un «pip» corto; funciona en todos los móviles</span></div><input type="checkbox" class="sw" id="sBeep" role="switch"></label>
+      <button class="btn" id="sTest" type="button" style="width:100%">Probar</button><div class="msg" id="sTestMsg"></div></div>
     <h2>Tus datos</h2>
     <div class="setc">
       <p class="note2">Se guardan solo en este móvil. Haz una copia de vez en cuando para no perderlos o para pasarlos a otro móvil.</p>
@@ -347,7 +349,7 @@ const MES=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','di
 const fmtShort=s=>{const[y,m,d]=s.split('-').map(Number);return `${d} ${MES[m-1]}${y!==new Date().getFullYear()?' '+y:''}`};
 const left=s=>{const[y,m,d]=s.split('-').map(Number);const t=new Date();t.setHours(0,0,0,0);return Math.round((new Date(y,m-1,d)-t)/864e5)};
 const leftTxt=n=>n<-1?`Caducó hace ${-n} días`:n===-1?'Caducó ayer':n===0?'Caduca hoy':n===1?'Caduca mañana':`Quedan ${n} días`;
-const S={theme:'auto',soon:7,openDays:3,vib:true,...(()=>{try{return JSON.parse(localStorage.getItem('nevera-ajustes'))||{}}catch(e){return{}}})()};
+const S={theme:'auto',soon:7,openDays:3,vib:true,beep:false,...(()=>{try{return JSON.parse(localStorage.getItem('nevera-ajustes'))||{}}catch(e){return{}}})()};
 const state=n=>n==null?'none':n<0?'gone':n<=2?'soon':n<=S.soon?'week':'ok';
 
 // ---------- datos (en este móvil) ----------
@@ -462,14 +464,18 @@ const kb=()=>{let n=0;try{for(let i=0;i<localStorage.length;i++){const k=localSt
 function drawSet(){
   const mark=(id,v)=>document.querySelectorAll(id+' button').forEach(b=>b.setAttribute('aria-checked',b.dataset.v===String(v)));
   mark('#sTheme',S.theme);mark('#sView',view);mark('#sSoon',S.soon);
-  $('#sOpen').textContent=durTxt(S.openDays);$('#sVib').checked=S.vib;
+  $('#sOpen').textContent=durTxt(S.openDays);$('#sVib').checked=S.vib;$('#sBeep').checked=S.beep;
   $('#sStats').textContent=`${items.length} ${items.length===1?'alimento':'alimentos'} en la nevera · ${log.length} en el historial · ${Object.keys(fotos).length} fotos · ${kb()<1?'menos de 1':kb()} KB usados`;
 }
 $('#sTheme').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;S.theme=b.dataset.v;saveS();applyTheme();drawSet()});
 $('#sView').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;view=b.dataset.v;store('nevera-vista',view);viewLbl();draw();drawSet()});
 $('#sSoon').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;S.soon=+b.dataset.v;saveS();draw();drawSet()});
 $('#vS').addEventListener('click',e=>{const b=e.target.closest('[data-od]');if(!b)return;S.openDays=Math.max(1,Math.min(60,S.openDays+ +b.dataset.od));saveS();drawSet()});
-$('#sVib').addEventListener('change',()=>{S.vib=$('#sVib').checked;saveS()});
+$('#sVib').addEventListener('change',()=>{S.vib=$('#sVib').checked;saveS();if(S.vib&&navigator.vibrate)navigator.vibrate(200)});
+$('#sBeep').addEventListener('change',()=>{S.beep=$('#sBeep').checked;saveS();if(S.beep)beep()});
+$('#sTest').addEventListener('click',()=>{const m=$('#sTestMsg');if(!S.vib&&!S.beep){m.textContent='Activa la vibración o el pitido para probarlo.';return}
+  const ok=S.vib&&navigator.vibrate?navigator.vibrate(200):false;if(S.beep)beep();
+  m.textContent=S.vib&&!navigator.vibrate?'Este navegador no permite vibrar. Usa el pitido.':S.vib&&!ok?'El navegador ha bloqueado la vibración. Usa el pitido.':'¿Lo has notado? Si no vibra, revisa que el móvil no esté en silencio total o con la vibración desactivada, o usa el pitido.'});
 $('#sExp').addEventListener('click',()=>{
   const data={app:'mi-nevera',version:1,at:Date.now(),items,log,prod:prodCache,fotos,ajustes:S,vista:view};
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));
@@ -663,7 +669,7 @@ async function tick(){
       try{txt=zr.decodeWithState(new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(new ZXing.HTMLCanvasElementLuminanceSource(cv)))).getText()}catch(e){}}
     // solo se acepta si el dígito de control cuadra y se lee igual dos veces seguidas (evita lecturas falsas)
     if(txt&&validCode(txt)){
-      if(txt===pend&&Date.now()-pendAt<2000){pend='';if(S.vib&&navigator.vibrate)navigator.vibrate(80);stopCam();found(txt)}
+      if(txt===pend&&Date.now()-pendAt<2000){pend='';feedback();stopCam();found(txt)}
       else{pend=txt;pendAt=Date.now()}
     }
   }finally{busy=false}
@@ -681,7 +687,13 @@ async function startCam(){
 function stopCam(){clearInterval(timer);if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;$('#camoff').hidden=false;$('#aim').hidden=true}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopCam()});
 $('#camBtn').addEventListener('click',startCam);
-$('#addBtn').addEventListener('click',()=>{openOv($('#add'));showScan()});
+$('#addBtn').addEventListener('click',()=>{unlockAudio();openOv($('#add'));showScan()});
+// aviso al leer un código: vibración y/o pitido
+let actx=null;
+function unlockAudio(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume()}catch(e){}}
+function beep(){try{unlockAudio();const o=actx.createOscillator(),g=actx.createGain(),t=actx.currentTime;o.type='sine';o.frequency.value=1320;
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.25,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+.15);o.connect(g).connect(actx.destination);o.start(t);o.stop(t+.16)}catch(e){}}
+function feedback(){if(S.vib&&navigator.vibrate){try{navigator.vibrate(200)}catch(e){}}if(S.beep)beep()}
 function showScan(){dropDraft();$('#sForm').hidden=true;$('#sScan').hidden=false;$('#num').value='';$('#scanMsg').textContent='';startCam()}
 $('#backScan').addEventListener('click',showScan);
 $('#manual').addEventListener('submit',e=>{e.preventDefault();const x=$('#num').value.replace(/\s/g,'');if(x){stopCam();found(x)}});
