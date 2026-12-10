@@ -217,6 +217,21 @@ label.lb{display:block;font-weight:700;margin:18px 0 8px}
 .more summary::before{content:"+";font-size:20px;line-height:1;display:inline-block;width:14px}
 .more[open] summary::before{content:"−"}
 .nmin:read-only{border-bottom-color:transparent}
+/* sin código y notas */
+.nocode{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:14px;width:100%;margin-top:14px;padding:14px 16px;border-radius:18px;background:var(--tint);color:var(--tint-ink)}
+.nocode:focus-visible{outline:3px solid var(--acc2)}
+.nocode b{display:block;font-size:16px}.nocode small{display:block;font-size:13px;opacity:.85}
+.ncI{width:40px;height:40px;border-radius:12px;background:var(--acc);flex:none;position:relative}
+.ncI::before,.ncI::after{content:"";position:absolute;left:50%;top:50%;width:18px;height:2.5px;border-radius:2px;background:var(--on);transform:translate(-50%,-50%)}
+.ncI::after{transform:translate(-50%,-50%) rotate(90deg)}
+.photobtn{width:100%;margin-top:10px;border:1.5px dashed var(--acc);background:transparent;color:var(--acc)}
+.photobtn.has{border-style:solid;border-color:var(--line);color:var(--mute)}
+.photobtn small,.more summary small{font-weight:500;opacity:.75}
+textarea.notes{width:100%;margin-top:8px;resize:vertical;min-height:72px;line-height:1.4}
+.dnotes{background:var(--field);border-radius:14px;padding:10px 14px;margin:10px 0 0;white-space:pre-wrap}
+.obox{display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px;background:var(--tint);color:var(--tint-ink);border-radius:16px;padding:12px 14px;margin-bottom:14px}
+.obox b{flex:1 1 100%}.obox .step button{background:var(--surf)}
+.obox #oKof{font-size:14px}
 /* abierto */
 .openbtn{width:100%;margin-top:18px;border:0;background:var(--tint);color:var(--tint-ink)}
 .openinfo{margin-top:18px;background:light-dark(#fdf1dc,#2e2511);color:light-dark(#7a4b00,#f2c56b);border-radius:16px;padding:10px 14px}
@@ -307,11 +322,13 @@ label.lb{display:block;font-weight:700;margin:18px 0 8px}
       <div class="camoff" id="camoff"><button class="btn main" id="camBtn" type="button" style="width:auto">Abrir cámara</button><span>Apunta al código de barras</span></div></div>
     <form class="row" id="manual"><input class="in" id="num" inputmode="numeric" placeholder="O escribe el número" autocomplete="off" aria-label="Número del código de barras"><button class="btn" type="submit">Buscar</button></form>
     <p class="msg" id="scanMsg"></p>
-    <button class="link" id="noCode" type="button">No tiene código de barras (fruta, comida casera…)</button>
+    <button class="nocode" id="noCode" type="button"><span class="ncI" aria-hidden="true"></span><span><b>Añadir sin código de barras</b><small>Fruta, verdura, comida casera… con tu foto y tus datos</small></span></button>
   </section>
   <section id="sForm" hidden>
     <div class="prod"><button type="button" class="pic" id="pPic" aria-label="Hacer una foto al producto"><span id="pImg"></span><span class="cb">CAM</span></button><div style="flex:1"><input class="nmin" id="pName" placeholder="Nombre del alimento" aria-label="Nombre del alimento" autocomplete="off"><div class="sub" id="pSub"></div><div class="sub" id="pCode" style="font-size:13px"></div></div></div>
-    <details class="more" id="pMore"><summary>Marca y cantidad</summary><div class="row" style="margin-top:4px"><input class="in" id="pBrand" placeholder="Marca" aria-label="Marca" autocomplete="off"><input class="in" id="pQty" placeholder="Cantidad (500 g, 1 l…)" aria-label="Cantidad" autocomplete="off"></div></details>
+    <button class="btn photobtn" id="pPhotoBtn" type="button">Hacer una foto&nbsp;<small>(opcional)</small></button>
+    <details class="more" id="pMore"><summary>Marca, cantidad y notas <small>(opcional)</small></summary><div class="row" style="margin-top:4px"><input class="in" id="pBrand" placeholder="Marca" aria-label="Marca" autocomplete="off"><input class="in" id="pQty" placeholder="Cantidad (500 g, 1 l…)" aria-label="Cantidad" autocomplete="off"></div>
+      <textarea class="in notes" id="pNotes" rows="2" placeholder="Notas: de dónde es, cómo se conserva, receta…" aria-label="Notas"></textarea></details>
     <label class="lb">¿Dónde lo guardas?</label>
     <div class="seg seg3" id="pPlace" role="radiogroup" aria-label="Dónde lo guardas"></div>
     <label class="lb" for="pDate">¿Cuándo caduca?</label>
@@ -331,7 +348,9 @@ label.lb{display:block;font-weight:700;margin:18px 0 8px}
 <div class="ov" id="det" hidden><div class="sheet wrap" role="dialog" aria-modal="true" aria-label="Ficha del alimento">
   <div class="bar"><span></span><button class="x" type="button" data-close>Cerrar</button></div>
   <div class="prod"><button type="button" class="pic" id="dPic" aria-label="Hacer una foto al producto"><span id="dImg"></span><span class="cb">CAM</span></button><div style="flex:1"><input class="nmin" id="dName" aria-label="Nombre del alimento" autocomplete="off"><div class="sub" id="dSub"></div></div></div>
-  <details class="more" id="dMore"><summary>Editar marca y cantidad</summary><div class="row" style="margin-top:4px"><input class="in" id="dBrand" placeholder="Marca" aria-label="Marca" autocomplete="off"><input class="in" id="dQty" placeholder="Cantidad (500 g, 1 l…)" aria-label="Cantidad" autocomplete="off"></div></details>
+  <details class="more" id="dMore"><summary>Marca, cantidad y notas</summary><div class="row" style="margin-top:4px"><input class="in" id="dBrand" placeholder="Marca" aria-label="Marca" autocomplete="off"><input class="in" id="dQty" placeholder="Cantidad (500 g, 1 l…)" aria-label="Cantidad" autocomplete="off"></div>
+    <textarea class="in notes" id="dNotes" rows="2" placeholder="Notas" aria-label="Notas"></textarea></details>
+  <p class="dnotes" id="dNotesTxt" hidden></p>
   <div id="dEdit">
     <label class="lb">Guardado en</label>
     <div class="seg seg3" id="dPlace" role="radiogroup" aria-label="Dónde está guardado"></div>
@@ -361,6 +380,11 @@ label.lb{display:block;font-weight:700;margin:18px 0 8px}
 <div class="ov" id="opn" hidden><div class="sheet wrap" role="dialog" aria-modal="true" aria-labelledby="oT">
   <div class="bar"><h3 id="oT">¿Lo guardas abierto?</h3><button class="x" type="button" data-close>Cancelar</button></div>
   <p style="margin:0 0 14px" id="oSub">Una vez abierto, ¿en cuánto tiempo hay que consumirlo?</p>
+  <div class="obox" id="oUnitsBox" hidden>
+    <b>¿Cuántas has abierto?</b>
+    <div class="step"><button type="button" data-ok="-1" aria-label="Una menos">−</button><output id="oK">1</output><button type="button" data-ok="1" aria-label="Una más">+</button></div>
+    <span id="oKof"></span>
+  </div>
   <div class="seg" role="radiogroup" aria-label="Unidad de tiempo">
     <button type="button" role="radio" data-unit="d" aria-checked="true">Días</button>
     <button type="button" role="radio" data-unit="w" aria-checked="false">Semanas</button>
@@ -427,7 +451,7 @@ function gcFotos(){ // borra fotos que ya no usa nadie
 const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 let log=load('nevera-log',[]);log.forEach(x=>{if(!x.id)x.id=newId();if(!x.units)x.units=1});
 const saveLog=()=>{store('nevera-log',log.slice(-500));drawHist()};
-const logOut=(it,why,units)=>{log.push({id:newId(),code:it.code,name:it.name,brand:it.brand||'',qty:it.qty||'',img:it.img||null,ns:it.ns||null,allergens:it.allergens||[],date:it.date||null,place:it.place||'nevera',units,why,at:Date.now()});saveLog()};
+const logOut=(it,why,units)=>{log.push({id:newId(),code:it.code,name:it.name,brand:it.brand||'',qty:it.qty||'',img:it.img||null,ns:it.ns||null,allergens:it.allergens||[],date:it.date||null,place:it.place||'nevera',notes:it.notes||'',units,why,at:Date.now()});saveLog()};
 
 // ---------- lista ----------
 let filter='all',q='',view=load('nevera-vista','grid');
@@ -635,7 +659,8 @@ function openDet(id,hist){
   $('#dImg').innerHTML=thumb(it.img||p?.img,it.name);$('#dName').value=it.name;
   $('#dSub').textContent=[it.brand,it.qty].filter(Boolean).join(' · ')||(detHist?'':'Toca la imagen para hacerle una foto');
   $('#dName').readOnly=detHist;$('#dPic').disabled=detHist;$('#dMore').hidden=detHist;$('#dMore').open=false;
-  $('#dBrand').value=it.brand||'';$('#dQty').value=it.qty||'';
+  $('#dBrand').value=it.brand||'';$('#dQty').value=it.qty||'';$('#dNotes').value=it.notes||'';
+  $('#dNotesTxt').textContent=it.notes||'';$('#dNotesTxt').hidden=!it.notes||!detHist;
   $('#dEdit').hidden=detHist;$('#dHist').hidden=!detHist;
   if(detHist){const d=new Date(it.at);
     $('#dHistTxt').textContent=`${it.why==='tirado'?'Lo tiraste':'Te lo comiste'} el ${fmt(iso(d))} a las ${hhmm(it.at)}${it.units>1?` (${it.units} unidades)`:''}.${it.date?` Caducaba el ${fmt(it.date)}.`:''}`}
@@ -649,7 +674,7 @@ $('#dPlace').addEventListener('click',e=>{const b=e.target.closest('[data-pl]');
 $('#dShop').addEventListener('click',()=>{const it=(detHist?log:items).find(x=>x.id===detId);if(!it)return;
   const ok=addCompra(it.name,it.code,it.img);toast(ok?`A la lista de la compra: ${it.name}`:'Ya estaba en la lista de la compra',false)});
 $('#dBack').addEventListener('click',()=>{const h=log.find(x=>x.id===detId);if(!h)return;snap();
-  log=log.filter(x=>x.id!==detId);items.push({id:newId(),code:h.code||'',name:h.name,brand:h.brand,qty:h.qty,img:h.img,ns:h.ns,allergens:h.allergens||[],date:h.date,place:h.place||'nevera',units:h.units,added:Date.now()});
+  log=log.filter(x=>x.id!==detId);items.push({id:newId(),code:h.code||'',name:h.name,brand:h.brand,qty:h.qty,img:h.img,ns:h.ns,allergens:h.allergens||[],date:h.date,place:h.place||'nevera',notes:h.notes||'',units:h.units,added:Date.now()});
   saveLog();saveItems();closeOv($('#det'));toast(`De vuelta en la nevera: ${h.name}`,true)});
 $('#dDel').addEventListener('click',()=>{snap();const h=log.find(x=>x.id===detId);log=log.filter(x=>x.id!==detId);saveLog();closeOv($('#det'));toast(`Borrado del historial: ${h?.name||''}`,true)});
 function detLeft(){const v=$('#dDate').value;$('#dLeft').textContent=v?leftTxt(left(v)):''}
@@ -669,6 +694,7 @@ function editDet(patch){
 $('#dName').addEventListener('change',()=>{const v=$('#dName').value.trim();if(v)editDet({name:v});else $('#dName').value=items.find(x=>x.id===detId)?.name||''});
 $('#dBrand').addEventListener('change',()=>editDet({brand:$('#dBrand').value.trim()}));
 $('#dQty').addEventListener('change',()=>editDet({qty:$('#dQty').value.trim()}));
+$('#dNotes').addEventListener('change',()=>{const it=items.find(x=>x.id===detId);if(!it)return;it.notes=$('#dNotes').value.trim();if(it.code)remember(it.code,{notes:it.notes});saveItems()});
 $('#dPic').addEventListener('click',()=>takePhoto(ref=>{editDet({img:ref});const it=items.find(x=>x.id===detId);$('#dImg').innerHTML=thumb(ref,it?.name);toast('Foto guardada',false)}));
 
 // ---------- abierto: consumir en X días o semanas ----------
@@ -694,8 +720,12 @@ function openOpen(){
   $('#oT').textContent=it.opened?'¿Cuántos días aguanta abierto?':'¿Lo guardas abierto?';
   $('#oSub').textContent=(it.opened?`Abierto el ${fmtShort(iso(new Date(it.opened)))}. `:'')+'Una vez abierto, ¿en cuánto tiempo hay que consumirlo?';
   $('#oEat').hidden=!!it.opened;
+  oK=1;oMax=it.opened?1:it.units;$('#oUnitsBox').hidden=oMax<2;kDraw();
   oDraw();openOv($('#opn'));
 }
+let oK=1,oMax=1;
+const kDraw=()=>{$('#oK').textContent=oK;$('#oKof').textContent=oK===oMax?`Todas (${oMax})`:`de ${oMax}; ${oMax-oK} ${oMax-oK===1?'sigue cerrada':'siguen cerradas'}`};
+$('#oUnitsBox').addEventListener('click',e=>{const b=e.target.closest('[data-ok]');if(!b)return;oK=Math.max(1,Math.min(oMax,oK+ +b.dataset.ok));kDraw()});
 $('#dOpen').addEventListener('click',openOpen);
 $('#opn .seg').addEventListener('click',e=>{const b=e.target.closest('[data-unit]');if(!b||b.dataset.unit===oUnit)return;
   oUnit=b.dataset.unit;oNum=oUnit==='w'?Math.max(1,Math.round(oNum/7)):Math.min(99,oNum*7);oDraw()});
@@ -705,12 +735,12 @@ $('#oSave').addEventListener('click',()=>{
   let it=items.find(x=>x.id===detId);if(!it)return;snap();
   const days=oDays();
   if(!it.opened){
-    if(it.units>1){it.units--;const o={...JSON.parse(JSON.stringify(it)),id:newId(),units:1};items.push(o);it=o}
+    if(it.units>oK){it.units-=oK;const o={...JSON.parse(JSON.stringify(it)),id:newId(),units:oK};items.push(o);it=o}
     it.pkgDate=it.date||null;it.opened=Date.now();
   }
   it.openDays=days;const d=dateFrom(it.opened,days);it.date=it.pkgDate&&it.pkgDate<d?it.pkgDate:d;
   if(it.code&&prodCache[it.code]){prodCache[it.code].openDays=days;store('nevera-prod',prodCache)}
-  saveItems();closeOv($('#opn'));closeOv($('#det'));toast(`Abierto: consumir antes del ${fmtShort(it.date)}`,true);
+  saveItems();closeOv($('#opn'));closeOv($('#det'));toast(`${it.units>1?it.units+' abiertas':'Abierto'}: consumir antes del ${fmtShort(it.date)}`,true);
 });
 $('#oEat').addEventListener('click',()=>{closeOv($('#opn'));closeOv($('#det'));useOne(detId,'comido')});
 
@@ -811,8 +841,10 @@ function fillForm(p,date,notFound){
   draft={...p,units:1,place:p.place||'nevera'};placeSeg($('#pPlace'),draft.place);
   $('#sScan').hidden=true;$('#sForm').hidden=false;
   $('#pImg').innerHTML=thumb(p.img,p.name||'?');$('#pName').value=p.name||'';
-  $('#pBrand').value=p.brand||'';$('#pQty').value=p.qty||'';$('#pMore').open=!!notFound||!p.code;
-  $('#pSub').textContent=notFound?'No lo encuentro: escribe el nombre y toca la imagen para hacerle una foto.':!srcOf(p.img)?'Toca la imagen para hacerle una foto.':'';
+  $('#pBrand').value=p.brand||'';$('#pQty').value=p.qty||'';$('#pNotes').value=p.notes||'';$('#pMore').open=!!notFound||!p.code||!!p.notes;
+  $('#pName').placeholder=p.code?'Nombre del alimento':'Nombre (opcional)';
+  $('#pSub').textContent=notFound?'No lo encuentro en la base de datos: pon tú el nombre y la foto.':!p.code?'Todo es opcional: con un nombre o una foto basta.':'';
+  photoBtn();
   $('#pDate').value=date||'';$('#ocrMsg').textContent=date?'Fecha leída del código.':'';$('#pUnits').textContent='1';
   $('#quick').innerHTML=QUICK.map(([t,n])=>`<button type="button" class="chip" data-n="${n}" aria-pressed="false">${t}</button>`).join('');
   $('#pCode').textContent=p.code?'Código '+p.code:'';
@@ -820,33 +852,37 @@ function fillForm(p,date,notFound){
   keepDraft();
 }
 // Android puede recargar la web al abrir la cámara para la foto: se guarda el borrador para no perderlo
-function keepDraft(){if(!draft)return;try{sessionStorage.setItem('nevera-draft',JSON.stringify({p:{...draft,d:undefined},name:$('#pName').value,brand:$('#pBrand').value,qty:$('#pQty').value,date:$('#pDate').value}))}catch(e){}}
+function photoBtn(){const has=!!srcOf(draft?.img);$('#pPhotoBtn').innerHTML=has?'Cambiar la foto':'Hacer una foto&nbsp;<small>(opcional)</small>';$('#pPhotoBtn').classList.toggle('has',has)}
+function keepDraft(){if(!draft)return;try{sessionStorage.setItem('nevera-draft',JSON.stringify({p:{...draft,d:undefined},name:$('#pName').value,brand:$('#pBrand').value,qty:$('#pQty').value,notes:$('#pNotes').value,date:$('#pDate').value}))}catch(e){}}
 function dropDraft(){try{sessionStorage.removeItem('nevera-draft')}catch(e){}}
-['#pName','#pBrand','#pQty','#pDate'].forEach(s=>$(s).addEventListener('input',keepDraft));
+['#pName','#pBrand','#pQty','#pNotes','#pDate'].forEach(s=>$(s).addEventListener('input',keepDraft));
 function restoreDraft(){
   let s=null;try{s=JSON.parse(sessionStorage.getItem('nevera-draft'))}catch(e){}
   if(!s?.p)return;
   openOv($('#add'));fillForm(s.p,s.date);draft.units=s.p.units||1;$('#pUnits').textContent=draft.units;
-  $('#pName').value=s.name||'';$('#pBrand').value=s.brand||'';$('#pQty').value=s.qty||'';
-  if(s.brand||s.qty)$('#pMore').open=true;
+  $('#pName').value=s.name||'';$('#pBrand').value=s.brand||'';$('#pQty').value=s.qty||'';$('#pNotes').value=s.notes||'';
+  if(s.brand||s.qty||s.notes)$('#pMore').open=true;
   $('#pSub').textContent=srcOf(s.p.img)?'He recuperado lo que estabas añadiendo.':'He recuperado lo que estabas añadiendo. Si hiciste una foto, el móvil la perdió: vuelve a tocar la imagen.';
   keepDraft();
 }
 $('#quick').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;$('#pDate').value=addDays(+b.dataset.n);
   document.querySelectorAll('#quick .chip').forEach(c=>c.setAttribute('aria-pressed',c===b));$('#ocrMsg').textContent=''});
 $('#pDate').addEventListener('input',()=>document.querySelectorAll('#quick .chip').forEach(c=>c.setAttribute('aria-pressed','false')));
-$('#pPic').addEventListener('click',()=>{keepDraft();takePhoto(ref=>{if(!draft)return;draft.img=ref;$('#pImg').innerHTML=thumb(ref,'');$('#pSub').textContent='Foto lista.';keepDraft()})});
+const pPhoto=()=>{keepDraft();takePhoto(ref=>{if(!draft)return;draft.img=ref;$('#pImg').innerHTML=thumb(ref,'');$('#pSub').textContent='Foto lista.';photoBtn();keepDraft()})};
+$('#pPic').addEventListener('click',pPhoto);$('#pPhotoBtn').addEventListener('click',pPhoto);
 $('#pPlace').addEventListener('click',e=>{const b=e.target.closest('[data-pl]');if(!b||!draft)return;draft.place=b.dataset.pl;placeSeg($('#pPlace'),draft.place);keepDraft()});
 $('#sForm').addEventListener('click',e=>{const b=e.target.closest('[data-u]');if(!b||!draft)return;draft.units=Math.max(1,Math.min(99,draft.units+ +b.dataset.u));$('#pUnits').textContent=draft.units;keepDraft()});
 $('#saveBtn').addEventListener('click',()=>{
-  const name=$('#pName').value.trim();if(!name){$('#ocrMsg').className='msg err';$('#ocrMsg').textContent='Ponle un nombre.';$('#pName').focus();return}
+  let name=$('#pName').value.trim();
+  if(!name&&!srcOf(draft.img)){$('#ocrMsg').className='msg err';$('#ocrMsg').textContent='Ponle un nombre o hazle una foto.';$('#pName').focus();return}
+  if(!name)name='Alimento sin nombre';const notes=$('#pNotes').value.trim();
   const date=$('#pDate').value||null;
   const place=draft.place||'nevera',same=items.find(x=>x.code&&x.code===draft.code&&x.date===date&&(x.place||'nevera')===place);
   if(same)same.units+=draft.units;
   const brand=$('#pBrand').value.trim(),qty=$('#pQty').value.trim();
-  if(same)Object.assign(same,{name,brand,qty,img:draft.img||same.img});
-  else items.push({id:newId(),code:draft.code||'',name,brand,qty,img:draft.img||null,ns:draft.ns||null,allergens:draft.allergens||[],date,place,units:draft.units,added:Date.now()});
-  remember(draft.code,{name,brand,qty,place,...(draft.img?{img:draft.img}:{})});
+  if(same)Object.assign(same,{name,brand,qty,notes:notes||same.notes||'',img:draft.img||same.img});
+  else items.push({id:newId(),code:draft.code||'',name,brand,qty,img:draft.img||null,ns:draft.ns||null,allergens:draft.allergens||[],date,place,notes,units:draft.units,added:Date.now()});
+  remember(draft.code,{name,brand,qty,place,notes,...(draft.img?{img:draft.img}:{})});
   const got=compraHit(draft.code,name);
   saveItems();dropDraft();draft=null;toast(got?`Añadido y tachado de la compra: ${name}`:`Añadido: ${name}`,false);showScan();
 });
