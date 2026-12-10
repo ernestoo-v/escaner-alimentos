@@ -240,19 +240,6 @@ label.lb{display:block;font-weight:700;margin:18px 0 8px}
       <div class="step"><button type="button" data-od="-1" aria-label="Un día menos">−</button><output id="sOpen">3</output><button type="button" data-od="1" aria-label="Un día más">+</button></div></div></div>
     <h2>Escáner</h2>
     <div class="setc"><label class="sr" style="margin:0;cursor:pointer"><div><b>Vibrar al leer un código</b><span>Solo en móviles que lo permiten</span></div><input type="checkbox" class="sw" id="sVib" role="switch"></label></div>
-    <h2>Guardar en GitHub</h2>
-    <div class="setc" id="gh">
-      <p class="note2">Guarda la nevera, el historial y las fotos en tu repositorio (rama <b>datos</b>), para tener lo mismo en cualquier móvil u ordenador. Necesita tu llave (token) de GitHub; se queda solo en este navegador.</p>
-      <div id="ghOff">
-        <input class="in" id="ghTok" type="password" placeholder="Pega aquí tu token de GitHub" aria-label="Token de GitHub" autocomplete="off" style="width:100%">
-        <button class="btn dark" id="ghCon" type="button" style="width:100%;margin-top:8px">Conectar</button>
-      </div>
-      <div id="ghOn" hidden>
-        <div class="sr" style="margin:0"><div><b id="ghState">Conectado</b><span id="ghWhen"></span></div><button class="btn" id="ghNow" type="button">Sincronizar</button></div>
-        <button class="link" id="ghOut" type="button">Desconectar este navegador</button>
-      </div>
-      <div class="msg" id="ghMsg"></div>
-    </div>
     <h2>Tus datos</h2>
     <div class="setc">
       <p class="note2">Se guardan solo en este móvil. Haz una copia de vez en cuando para no perderlos o para pasarlos a otro móvil.</p>
@@ -350,7 +337,6 @@ label.lb{display:block;font-weight:700;margin:18px 0 8px}
 <script>
 {
 const $=s=>document.querySelector(s);
-const OWNER='ernestoo-v',REPO='escaner-alimentos',BRANCH='datos',API=`https://api.github.com/repos/${OWNER}/${REPO}`,RAW=`https://raw.githubusercontent.com/${OWNER}/${REPO}/${BRANCH}`;
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
 const iso=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
@@ -366,8 +352,7 @@ const state=n=>n==null?'none':n<0?'gone':n<=2?'soon':n<=S.soon?'week':'ok';
 
 // ---------- datos (en este móvil) ----------
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
-const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}if(SYNCK.includes(k))localChanged()};
-var SYNCK=['nevera-items','nevera-log','nevera-prod'],syncOn=false,applying=false;
+const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 let items=load('nevera-items',null);
 if(!items){ // trae lo que hubiera en «Mi despensa» de la versión anterior
   items=load('esc-desp',[]).map(x=>({id:String(x.id),code:x.c,name:x.n||x.c,date:x.d,units:1,added:Date.now()}));store('nevera-items',items);
@@ -402,7 +387,7 @@ const logOut=(it,why,units)=>{log.push({id:newId(),code:it.code,name:it.name,bra
 
 // ---------- lista ----------
 let filter='all',q='',view=load('nevera-vista','grid');
-const srcOf=img=>!img?null:img.startsWith('foto:')?(fotos[img.slice(5)]||`${RAW}/fotos/${img.slice(5)}.jpg`):/^https:\/\//.test(img)?img:null;
+const srcOf=img=>!img?null:img.startsWith('foto:')?(fotos[img.slice(5)]||null):/^https:\/\//.test(img)?img:null;
 const thumb=(img,name,cls='th')=>srcOf(img)?`<img class="${cls}" src="${esc(srcOf(img))}" alt="">`:`<div class="${cls}" aria-hidden="true">${esc((name||'?').trim().charAt(0).toUpperCase())}</div>`;
 function draw(){
   const all=items.map(x=>({...x,n:x.date?left(x.date):null}));
@@ -502,7 +487,6 @@ $('#sMsg').addEventListener('click',e=>{
   if(e.target.id==='impNo'){impData=null;$('#sMsg').textContent='';return}
   if(e.target.id!=='impOk'||!impData)return;const d=impData;
   const ok=storeOk('nevera-items',d.items)&&storeOk('nevera-log',d.log||[])&&storeOk('nevera-prod',d.prod||{})&&storeOk('nevera-fotos',d.fotos||{})&&storeOk('nevera-ajustes',d.ajustes||S)&&storeOk('nevera-vista',d.vista||'grid');
-  try{const mt=JSON.parse(localStorage.getItem('nevera-sync')||'{}');mt.dirty=true;localStorage.setItem('nevera-sync',JSON.stringify(mt))}catch(e){}
   if(!ok){$('#sMsg').className='msg err';$('#sMsg').textContent='No hay espacio suficiente en el móvil para esta copia.';return}
   location.reload();
 });
@@ -837,102 +821,6 @@ $('#ocrMsg').addEventListener('click',e=>{const b=e.target.closest('[data-d]');i
 // al cambiar de día, recalcula
 let today=iso(new Date());setInterval(()=>{if(iso(new Date())!==today){today=iso(new Date());draw()}},60000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)draw()});
-// ---------- sincronización con GitHub (rama «datos» del mismo repositorio) ----------
-function localChanged(){if(!syncOn||applying)return;meta.dirty=true;meta.local=Date.now();saveMeta();clearTimeout(pushT);pushT=setTimeout(push,1500);syncUI()}
-var pushT=null,busySync=false,again=false;
-const saveMeta=()=>{try{localStorage.setItem('nevera-sync',JSON.stringify(meta))}catch(e){}};
-const meta={dirty:false,sha:null,at:0,local:0,last:0,uploaded:[],...load('nevera-sync',{})};
-let tok=load('nevera-token','');
-const b64e=str=>{const b=new TextEncoder().encode(str);let s='';for(let i=0;i<b.length;i+=0x8000)s+=String.fromCharCode(...b.subarray(i,i+0x8000));return btoa(s)};
-const b64d=b=>new TextDecoder().decode(Uint8Array.from(atob(b.replace(/\s/g,'')),c=>c.charCodeAt(0)));
-async function gh(path,opt={}){
-  const r=await fetch(path?`${API}/${path}`:API,{...opt,cache:'no-store',headers:{Accept:'application/vnd.github+json',Authorization:'Bearer '+tok,'X-GitHub-Api-Version':'2022-11-28',...(opt.body?{'Content-Type':'application/json'}:{})}});
-  if(r.status===401)throw{code:'auth'};
-  return r;
-}
-async function getRemote(){
-  const r=await gh(`contents/datos.json?ref=${BRANCH}`);
-  if(r.status===404)return null;if(!r.ok)throw{code:'net',status:r.status};
-  const j=await r.json();
-  if(j.content)return{sha:j.sha,data:JSON.parse(b64d(j.content))};
-  const raw=await fetch(`${API}/contents/datos.json?ref=${BRANCH}`,{cache:'no-store',headers:{Accept:'application/vnd.github.raw+json',Authorization:'Bearer '+tok}}); // archivo de más de 1 MB
-  return{sha:j.sha,data:await raw.json()};
-}
-function applyRemote(d){
-  applying=true;
-  items=Array.isArray(d.items)?d.items:[];log=Array.isArray(d.log)?d.log:[];
-  for(const k in prodCache)delete prodCache[k];Object.assign(prodCache,d.prod||{});
-  store('nevera-items',items);store('nevera-log',log);store('nevera-prod',prodCache);
-  applying=false;draw();drawHist();if(!$('#vS').hidden)drawSet();
-}
-async function uploadPhotos(){
-  const ids=new Set([...items,...log,...Object.values(prodCache)].map(x=>x.img).filter(x=>x?.startsWith('foto:')).map(x=>x.slice(5)));
-  for(const id of ids){
-    if(meta.uploaded.includes(id)||!fotos[id])continue;
-    const r=await gh(`contents/fotos/${id}.jpg`,{method:'PUT',body:JSON.stringify({message:'Foto '+id,branch:BRANCH,content:fotos[id].split(',')[1]})});
-    if(r.ok||r.status===422){meta.uploaded.push(id);saveMeta()}else throw{code:'net',status:r.status};
-  }
-}
-async function push(){
-  if(!syncOn)return;if(busySync){again=true;return}busySync=true;syncUI('Guardando…');
-  try{
-    await uploadPhotos();
-    for(let i=0;i<3;i++){
-      const at=Date.now(),body={message:`Nevera: ${items.length} alimentos`,branch:BRANCH,content:b64e(JSON.stringify({app:'mi-nevera',version:1,at,items,log,prod:prodCache},null,1))};
-      if(meta.sha)body.sha=meta.sha;
-      const r=await gh('contents/datos.json',{method:'PUT',body:JSON.stringify(body)});
-      if(r.ok){const j=await r.json();meta.sha=j.content.sha;meta.at=at;meta.last=Date.now();meta.dirty=false;saveMeta();break}
-      if(r.status===409||r.status===422){const rem=await getRemote();meta.sha=rem?.sha||null;continue} // otro dispositivo guardó antes: se guarda encima con lo de este móvil
-      throw{code:'net',status:r.status};
-    }
-    syncUI();
-  }catch(e){syncUI(e.code==='auth'?'La llave no vale o ha caducado':'Sin conexión: se guardará luego',true)}
-  finally{busySync=false;if(again){again=false;push()}}
-}
-async function pull(){
-  if(!syncOn||busySync)return;
-  try{
-    syncUI('Comprobando…');const rem=await getRemote();
-    if(!rem){meta.sha=null;meta.dirty=true;saveMeta();return push()}
-    meta.sha=rem.sha;
-    if(meta.dirty)return push();                       // hay cambios de este móvil sin subir
-    if(rem.data.at!==meta.at){applyRemote(rem.data);meta.at=rem.data.at}
-    meta.last=Date.now();saveMeta();syncUI();
-  }catch(e){syncUI(e.code==='auth'?'La llave no vale o ha caducado':'Sin conexión con GitHub',true)}
-}
-const ago=t=>{if(!t)return'';const m=Math.round((Date.now()-t)/60000);return m<1?'ahora mismo':m<60?`hace ${m} min`:m<1440?`hace ${Math.round(m/60)} h`:fmt(iso(new Date(t)))};
-function syncUI(txt,err){
-  $('#ghOff').hidden=syncOn;$('#ghOn').hidden=!syncOn;if(!syncOn)return;
-  $('#ghState').textContent=txt||(meta.dirty?'Cambios pendientes de guardar':'Todo guardado en GitHub');
-  $('#ghState').style.color=err?'var(--r)':'';
-  $('#ghWhen').textContent=meta.last?'Última vez: '+ago(meta.last):'';
-}
-$('#ghCon').addEventListener('click',async()=>{
-  const t=$('#ghTok').value.trim(),m=$('#ghMsg');if(!t){m.className='msg err';m.textContent='Pega primero el token.';return}
-  tok=t;m.className='msg';m.textContent='Comprobando la llave…';
-  try{
-    const r=await gh('');if(!r.ok)throw{code:r.status===404?'repo':'net'};const j=await r.json();
-    if(!j.permissions?.push){m.className='msg err';m.textContent='Esa llave no tiene permiso para escribir en el repositorio. Dale «Contents: Read and write».';tok='';return}
-    store('nevera-token',tok);$('#ghTok').value='';syncOn=true;
-    const rem=await getRemote();
-    if(rem&&(items.length||log.length)&&rem.data.at!==meta.at){
-      m.innerHTML=`En GitHub ya hay datos (${rem.data.items?.length||0} alimentos, guardados el ${esc(fmt(iso(new Date(rem.data.at))))}). ¿Cuáles quieres usar?<div class="acts"><button class="btn dark" type="button" id="ghUseRemote">Los de GitHub</button><button class="btn" type="button" id="ghUseLocal">Los de este móvil</button></div>`;
-      meta.sha=rem.sha;saveMeta();syncUI('Elige qué datos usar');return;
-    }
-    m.textContent='';await pull();
-  }catch(e){tok='';syncOn=false;m.className='msg err';m.textContent=e.code==='auth'?'Esa llave no es válida.':e.code==='repo'?'Esa llave no tiene acceso al repositorio escaner-alimentos.':'No se ha podido conectar con GitHub.'}
-});
-$('#ghMsg').addEventListener('click',e=>{
-  if(e.target.id==='ghUseRemote'){$('#ghMsg').textContent='';meta.dirty=false;meta.at=0;saveMeta();pull()}
-  if(e.target.id==='ghUseLocal'){$('#ghMsg').textContent='';meta.dirty=true;saveMeta();push()}
-});
-$('#ghNow').addEventListener('click',()=>meta.dirty?push():pull());
-$('#ghOut').addEventListener('click',()=>{try{localStorage.removeItem('nevera-token')}catch(e){}tok='';syncOn=false;syncUI();$('#ghMsg').className='msg';$('#ghMsg').textContent='Desconectado. Los datos siguen en GitHub y en este móvil.'});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&syncOn)(meta.dirty?push():pull())});
-addEventListener('online',()=>{if(syncOn&&meta.dirty)push()});
-setInterval(()=>{if(syncOn&&!document.hidden&&!meta.dirty)pull();else if(!$('#vS').hidden)syncUI()},60000);
-if(tok){syncOn=true;syncUI();pull()}else syncUI();
-
 gcFotos();
 draw();
 restoreDraft();
