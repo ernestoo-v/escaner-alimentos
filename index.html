@@ -324,7 +324,7 @@ textarea.notes{width:100%;margin-top:8px;resize:vertical;min-height:72px;line-he
 
 <!-- Añadir -->
 <div class="ov" id="add" hidden><div class="sheet full wrap" role="dialog" aria-modal="true" aria-labelledby="addT">
-  <div class="bar"><h3 id="addT">Añadir alimento</h3><button class="x" type="button" data-close>Listo</button></div>
+  <div class="bar"><h3 id="addT">Añadir alimento</h3><button class="x" id="addClose" type="button" data-close>Cerrar</button></div>
   <section id="sScan">
     <div class="cam"><video id="v" playsinline muted></video><div class="aim" id="aim" hidden></div>
       <div class="camoff" id="camoff"><button class="btn main" id="camBtn" type="button" style="width:auto">Abrir cámara</button><span>Apunta al código de barras</span></div></div>
@@ -833,7 +833,7 @@ function stopCam(){clearInterval(timer);if(stream)stream.getTracks().forEach(t=>
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopCam()});
 $('#camBtn').addEventListener('click',startCam);
 $('#addBtn').addEventListener('click',()=>{openOv($('#add'));showScan()});
-function showScan(){dropDraft();$('#sForm').hidden=true;$('#sScan').hidden=false;$('#num').value='';$('#scanMsg').textContent='';startCam()}
+function showScan(){dropDraft();$('#sForm').hidden=true;$('#sScan').hidden=false;$('#addClose').hidden=false;$('#num').value='';$('#scanMsg').textContent='';startCam()}
 $('#backScan').addEventListener('click',showScan);
 $('#manual').addEventListener('submit',e=>{e.preventDefault();const x=$('#num').value.replace(/\s/g,'');if(x){stopCam();found(x)}});
 $('#noCode').addEventListener('click',()=>{stopCam();fillForm({code:'',name:'',img:null},null)});
@@ -899,6 +899,7 @@ function suggestDate(code,name){
   $('#ocrMsg').textContent=`Fecha sugerida: otras veces te ha durado ${durTxt(n)}. Cámbiala si no es así.`;
 }
 function fillForm(p,date,notFound){
+  $('#addClose').hidden=true; // en el formulario solo se sale guardando (o con «Escanear otro producto»)
   draft={...p,units:1,place:p.place||'nevera'};placeSeg($('#pPlace'),draft.place);
   $('#sScan').hidden=true;$('#sForm').hidden=false;
   $('#pImg').innerHTML=thumb(p.img,p.name||'?');$('#pName').value=p.name||'';
