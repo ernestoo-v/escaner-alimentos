@@ -252,7 +252,8 @@ textarea.notes{width:100%;margin-top:8px;resize:vertical;min-height:72px;line-he
 .big{display:flex;align-items:center;gap:16px;margin:16px 0 0;padding:12px 14px;background:var(--card);border-radius:14px}
 .big output{font-size:28px;font-weight:800}
 .big b{display:block;font-size:18px}.big span{display:block;color:var(--mute);font-size:15px}
-@media(prefers-reduced-motion:no-preference){.sheet{animation:up .22s ease-out}@keyframes up{from{transform:translateY(24px);opacity:.4}}}
+.card.hi,.item.hi{box-shadow:0 0 0 3px var(--acc),var(--sh)}
+@media(prefers-reduced-motion:no-preference){.sheet{animation:up .22s ease-out}@keyframes up{from{transform:translateY(24px);opacity:.4}}.card.hi,.item.hi{animation:pulse 1.2s ease-in-out 2}@keyframes pulse{50%{box-shadow:0 0 0 6px color-mix(in srgb,var(--acc) 40%,transparent),var(--sh)}}}
 </style>
 </head>
 <body>
@@ -446,7 +447,10 @@ if(!items){ // trae lo que hubiera en «Mi despensa» de la versión anterior
   items=load('esc-desp',[]).map(x=>({id:String(x.id),code:x.c,name:x.n||x.c,date:x.d,units:1,added:Date.now()}));store('nevera-items',items);
 }
 const prodCache=load('nevera-prod',{});
-const saveItems=()=>{store('nevera-items',items);draw()};
+let spaceWarned=0;
+const saveItems=()=>{let ok=true;try{localStorage.setItem('nevera-items',JSON.stringify(items))}catch(e){ok=false}
+  if(!ok&&Date.now()-spaceWarned>60000){spaceWarned=Date.now();toast('No queda espacio en el móvil: haz una copia en Ajustes y borra fotos o historial',false)}
+  draw();if(lastAdded)hiLast()};
 // fotos hechas por ti: pequeñas (240 px) y guardadas aparte
 const fotos=load('nevera-fotos',{});
 const storeOk=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}};
@@ -504,7 +508,7 @@ function draw(){
   if(!items.length){$('#list').innerHTML=`<div class="empty"><svg viewBox="0 0 120 150" aria-hidden="true"><rect x="14" y="6" width="92" height="138" rx="14" fill="none" stroke="currentColor" stroke-width="4"/><line x1="14" y1="54" x2="106" y2="54" stroke="currentColor" stroke-width="4"/><rect x="26" y="22" width="5" height="20" rx="2.5" fill="currentColor"/><rect x="26" y="66" width="5" height="26" rx="2.5" fill="currentColor"/><circle cx="60" cy="104" r="12" fill="currentColor" opacity=".35"/><rect x="78" y="88" width="14" height="28" rx="4" fill="currentColor" opacity=".35"/></svg><b>Tu nevera está vacía</b>Pulsa el botón + y escanea el primero.</div>`;return}
   if(!l.length){$('#list').innerHTML=`<div class="empty"><b>Nada por aquí</b>${q?`No hay nada que coincida con «${esc($('#q').value.trim())}».`:filter==='gone'?'No tienes nada caducado.':filter==='week'?'Nada caduca pronto.':`No tienes nada en ${placeName(placeF).toLowerCase()==='nevera'?'la nevera':placeName(placeF).toLowerCase()==='congelador'?'el congelador':'la despensa'}.`}</div>`;return}
   if(view==='grid'){$('#list').innerHTML=`<div class="cards" style="margin-top:12px">${l.map(card).join('')}</div>`;return}
-  const row=x=>`<div class="item ${state(x.n)}">
+  const row=x=>`<div class="item ${state(x.n)}" data-id="${esc(x.id)}">
       <button class="open" type="button" data-open="${esc(x.id)}">${thumb(x.img,x.name)}<span><span class="nm">${hl(x.name)}${x.opened?'<span class="otag">ABIERTO</span>':''}${x.units>1?`<span class="units">×${x.units}</span>`:''}</span>
       <span class="when">${x.date?`<b>${leftTxt(x.n)}</b> · ${fmtShort(x.date)}`:'Sin fecha de caducidad'}${placeF==='all'&&x.place!=='nevera'?` · <span class="plc">${placeName(x.place)}</span>`:''}</span></span></button>
       ${x.opened?'':`<button class="opn" type="button" data-opn="${esc(x.id)}" aria-label="Marcar ${esc(x.name)} como abierto">Abrir</button>`}<button class="use" type="button" data-use="${esc(x.id)}" aria-label="Gastar una unidad de ${esc(x.name)}">Usado</button></div>`;
@@ -516,7 +520,7 @@ function draw(){
 $('#places').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;placeF=b.dataset.p;draw()});
 $('#sort').addEventListener('change',()=>{S.sort=$('#sort').value;saveS();draw()});
 const pillTxt=n=>n==null?'Sin fecha':n<0?'Caducado':n===0?'Hoy':n===1?'Mañana':n<=60?`${n} días`:`${Math.round(n/30)} meses`;
-const card=x=>`<div class="card ${state(x.n)}">
+const card=x=>`<div class="card ${state(x.n)}" data-id="${esc(x.id)}">
   <button class="open" type="button" data-open="${esc(x.id)}">
     <span class="ph">${thumb(x.img,x.name,'pimg')}<span class="pill">${pillTxt(x.n)}</span>${x.opened?'<span class="otag2">ABIERTO</span>':''}${x.units>1?`<span class="u2">×${x.units}</span>`:''}</span>
     <span class="nm">${hl(x.name)}</span><span class="when">${x.date?fmtShort(x.date):'Sin fecha'}${placeF==='all'&&x.place!=='nevera'?` · <span class="plc">${placeName(x.place)}</span>`:''}</span>
@@ -645,7 +649,15 @@ $('#vH').addEventListener('click',e=>{
 
 // ---------- hojas ----------
 function openOv(el){el.hidden=false;document.body.classList.add('lock')}
-function closeOv(el){el.hidden=true;if([...document.querySelectorAll('.ov')].every(o=>o.hidden))document.body.classList.remove('lock');if(el.id==='add'){stopCam();dropDraft()}}
+var lastAdded=null;
+function hiLast(scroll){
+  const el=lastAdded&&document.querySelector(`#list [data-id="${CSS.escape(lastAdded)}"]`);if(!el)return;
+  el.classList.add('hi');if(scroll&&$('#add').hidden){el.scrollIntoView({behavior:'smooth',block:'center'});setTimeout(()=>{el.classList.remove('hi');lastAdded=null},2600)}
+}
+let errAt=0;
+addEventListener('error',e=>{if(Date.now()-errAt<20000)return;errAt=Date.now();try{toast('Algo ha fallado: '+(e.message||'error desconocido'),false)}catch(x){}});
+addEventListener('unhandledrejection',e=>{if(Date.now()-errAt<20000)return;errAt=Date.now();try{toast('Algo ha fallado: '+(e.reason?.message||e.reason||'error'),false)}catch(x){}});
+function closeOv(el){el.hidden=true;if([...document.querySelectorAll('.ov')].every(o=>o.hidden))document.body.classList.remove('lock');if(el.id==='add'){stopCam();dropDraft();if(lastAdded)setTimeout(()=>hiLast(true),80)}}
 document.querySelectorAll('.ov').forEach(o=>{o.addEventListener('click',e=>{if(e.target===o||e.target.closest('[data-close]'))closeOv(o)})});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.ov:not([hidden])').forEach(closeOv)});
 
@@ -936,6 +948,8 @@ $('#saveBtn').addEventListener('click',()=>{
   remember(draft.code,{name,brand,qty,place,notes,...(draft.img?{img:draft.img}:{})});
   if(date)recordDur(draft.code,name,date);
   const got=compraHit(draft.code,name);
+  const added=same||items[items.length-1];lastAdded=added.id;
+  if(filter!=='all'||(placeF!=='all'&&placeF!==place)||q){filter='all';placeF='all';q='';$('#q').value=''}
   saveItems();dropDraft();draft=null;toast(got?`Añadido y tachado de la compra: ${name}`:`Añadido: ${name}`,false);showScan();
 });
 
