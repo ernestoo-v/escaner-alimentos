@@ -2,302 +2,399 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Escáner de alimentos</title>
-<meta name="description" content="Escanea el código de barras de un alimento con la cámara del móvil y mira nombre, ingredientes, alérgenos, información nutricional y Nutri-Score.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Mi nevera</title>
+<meta name="description" content="Controla los alimentos de tu nevera: escanea el código de barras, apunta la fecha de caducidad y mira qué tienes que consumir antes.">
 <meta name="theme-color" content="#ffd400">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#121110);--ink:light-dark(#151412,#f3f0e8);--y:#ffd400;--yi:#151412;--r:light-dark(#d8341e,#ff6a4f);--mute:light-dark(#5d5a54,#aaa59b);--line:light-dark(#e4e1da,#2c2a27);--card:light-dark(#faf9f6,#1c1b19)}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#121110);--ink:light-dark(#151412,#f3f0e8);--y:#ffd400;--yi:#151412;--r:light-dark(#d8341e,#ff6a4f);--o:light-dark(#c77700,#ffb020);--g:light-dark(#0b7a3b,#3ccf7a);--mute:light-dark(#5d5a54,#aaa59b);--line:light-dark(#e4e1da,#2c2a27);--card:light-dark(#faf9f6,#1c1b19);--sheet:light-dark(#fff,#171615)}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Rubik,system-ui,sans-serif;overflow-x:clip}
-.top{background:var(--y);color:var(--yi);padding:18px max(5vw,16px) 22px}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+body.lock{overflow:hidden}
 .wrap{max-width:640px;margin:0 auto}
-h1{font-size:clamp(28px,7vw,40px);line-height:1.05;margin:0 0 14px;font-weight:800}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--r);outline-offset:2px}
+
+/* cabecera */
+.top{background:var(--y);color:var(--yi);padding:calc(16px + env(safe-area-inset-top)) max(5vw,16px) 18px}
+h1{font-size:clamp(30px,8vw,42px);line-height:1.05;margin:0 0 14px;font-weight:800}
+.sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.sum button{all:unset;cursor:pointer;background:rgba(255,255,255,.55);border-radius:14px;padding:10px 12px;border:2px solid transparent}
+.sum button[aria-pressed=true]{background:#fff;border-color:var(--yi)}
+.sum button:focus-visible{outline:3px solid var(--yi)}
+.sum b{display:block;font-size:28px;line-height:1.1;font-weight:800;font-variant-numeric:tabular-nums}
+.sum span{font-size:14px}
+.sum .k-gone b{color:#b3261e}.sum .k-soon b{color:#a55f00}
+
+/* lista */
+main{padding:16px max(5vw,16px)}
+.search{width:100%;font:16px Rubik,sans-serif;padding:12px 14px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);min-height:48px;margin-bottom:8px}
+h2{font-size:15px;margin:20px 0 8px;color:var(--mute);font-weight:500;display:flex;justify-content:space-between}
+.item{display:flex;align-items:center;gap:12px;padding:10px;border-radius:14px;background:var(--card);border:1px solid var(--line);margin-bottom:8px;border-left:6px solid var(--g)}
+.item.week{border-left-color:var(--o)}.item.soon,.item.gone{border-left-color:var(--r)}
+.item.gone{background:light-dark(#fdeae6,#2a1814)}.item.none{border-left-color:var(--line)}
+.item .open{all:unset;cursor:pointer;display:flex;align-items:center;gap:12px;flex:1;min-height:56px}
+.item .open:focus-visible{outline:3px solid var(--r)}
+.th{width:52px;height:52px;border-radius:10px;background:#fff;border:1px solid var(--line);object-fit:contain;flex:none;display:flex;align-items:center;justify-content:center;font-weight:800;color:#151412;font-size:20px}
+.nm{font-weight:600;line-height:1.25;display:block;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.when{font-size:14px;color:var(--mute);display:block}
+.when b{font-weight:600}
+.item.gone .when b,.item.soon .when b{color:var(--r)}.item.week .when b{color:var(--o)}
+.units{font-size:13px;background:var(--y);color:var(--yi);border-radius:999px;padding:1px 8px;margin-left:6px;font-weight:600;white-space:nowrap}
+.use{flex:none;min-height:48px;min-width:64px;padding:0 12px;border-radius:12px;border:2px solid var(--ink);background:transparent;cursor:pointer;font-weight:600;font-size:15px}
+.empty{text-align:center;padding:40px 12px;color:var(--mute)}
+.empty svg{width:120px;height:150px;margin-bottom:8px}
+.empty b{display:block;color:var(--ink);font-size:20px;margin-bottom:4px}
+
+/* botón añadir */
+.fab{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom));width:min(92vw,420px);min-height:60px;border:0;border-radius:18px;background:var(--yi);color:#fff;font:700 19px Rubik,sans-serif;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.25);display:flex;align-items:center;justify-content:center;gap:10px;z-index:5}
+:root .fab{background:light-dark(#151412,#ffd400);color:light-dark(#fff,#151412)}
+.fab span{font-size:28px;line-height:1;font-weight:500}
+
+/* hojas */
+.ov{position:fixed;inset:0;z-index:10;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--sheet);width:100%;max-width:640px;max-height:100%;overflow-y:auto;border-radius:22px 22px 0 0;padding:16px max(4vw,16px) calc(20px + env(safe-area-inset-bottom))}
+.sheet.full{height:100%;border-radius:0;padding-top:calc(12px + env(safe-area-inset-top))}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.bar h3{margin:0;font-size:22px}
+.x{min-height:44px;padding:0 14px;border-radius:12px;border:0;background:var(--card);cursor:pointer;font-weight:600}
 .cam{position:relative;aspect-ratio:4/3;background:#151412;border-radius:18px;overflow:hidden}
 .cam video{width:100%;height:100%;object-fit:cover;display:block}
-.cam .aim{position:absolute;left:10%;right:10%;top:32%;bottom:32%;border:3px solid #fff;border-radius:12px;box-shadow:0 0 0 999px rgba(0,0,0,.35);pointer-events:none}
-.cam .aim::after{content:"";position:absolute;left:4%;right:4%;top:50%;height:2px;background:#ff4b2b}
-.cam .off{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:#fff;text-align:center;padding:20px}
-.big{font:700 19px Rubik,sans-serif;min-height:54px;padding:12px 26px;border-radius:14px;border:0;background:var(--y);color:var(--yi);cursor:pointer}
-.row{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
-input[type=text]{flex:1 1 180px;font:16px Rubik,sans-serif;padding:12px 14px;border-radius:12px;border:2px solid var(--yi);background:#fff;color:#151412;min-height:48px}
-.btn{font:600 16px Rubik,sans-serif;min-height:48px;padding:10px 18px;border-radius:12px;border:2px solid currentColor;background:transparent;color:inherit;cursor:pointer}
-:focus-visible{outline:3px solid var(--r);outline-offset:2px}
-main{padding:20px max(5vw,16px) 48px}
-.status{color:var(--mute);margin:0 0 14px;min-height:1.5em}
-.status.err{color:var(--r)}
-.ticket{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;margin-bottom:20px}
-.head{display:flex;gap:16px;align-items:flex-start}
-.head img{width:104px;height:104px;object-fit:contain;background:#fff;border-radius:12px;border:1px solid var(--line);flex:none}
-h2{font-size:24px;line-height:1.15;margin:0 0 4px;text-wrap:balance}
-.sub{color:var(--mute)}
-.code{font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:.03em}
-h3{font-size:16px;margin:20px 0 6px}
-dl{display:grid;grid-template-columns:minmax(0,9.5em) minmax(0,1fr);gap:8px 14px;margin:12px 0 0}
-dt{color:var(--mute)}dd{margin:0}
-.scores{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
-.sc{border-radius:12px;padding:8px 12px;color:#fff;font-weight:700;line-height:1.2}
-.sc small{display:block;font-weight:400;font-size:13px;opacity:.9}
-table{width:100%;border-collapse:collapse}
-td,th{padding:7px 0;border-bottom:1px solid var(--line);text-align:left;font-weight:400}
-th{color:var(--mute);font-size:14px}
-.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
-.lv{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px}
-.tag{display:inline-block;background:var(--y);color:var(--yi);border-radius:999px;padding:2px 10px;margin:0 6px 6px 0;font-size:14px;font-weight:500}
-.tag.r{background:var(--r);color:#fff}
-.exp{background:var(--r);color:#fff;border-radius:14px;padding:12px 16px;font-weight:700;font-size:20px;margin:14px 0 0}
-.note{font-size:14px;color:var(--mute);margin-top:16px}
-.btn.fill{background:var(--ink);color:var(--bg);border-color:var(--ink);display:inline-flex;align-items:center}
-.btn.red{background:var(--r);border-color:var(--r);color:#fff}
-input[type=date]{flex:1 1 160px;font:16px Rubik,sans-serif;padding:10px 12px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);min-height:48px}
-.desp{margin-bottom:8px}
-.it{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;margin-bottom:8px;background:var(--card);border:1px solid var(--line);border-left:6px solid #038141}
-.it span{display:block;color:var(--mute);font-size:14px}
-.it.week{border-left-color:#e6a700}.it.soon{border-left-color:var(--r)}.it.gone{border-left-color:var(--r);background:light-dark(#fdeae6,#2a1814)}
-.del{font:500 14px Rubik,sans-serif;background:none;border:0;color:var(--mute);cursor:pointer;min-height:44px;padding:0 8px}
-.hist button{all:unset;cursor:pointer;display:flex;justify-content:space-between;gap:12px;width:100%;padding:10px 0;border-bottom:1px solid var(--line)}
-.hist button:focus-visible{outline:3px solid var(--r)}
-.hist span:last-child{color:var(--mute);white-space:nowrap}
-@media(prefers-reduced-motion:no-preference){.ticket{animation:in .35s ease-out}@keyframes in{from{opacity:0;transform:translateY(8px)}}}
+.aim{position:absolute;left:10%;right:10%;top:30%;bottom:30%;border:3px solid #fff;border-radius:12px;box-shadow:0 0 0 999px rgba(0,0,0,.35);pointer-events:none}
+.aim::after{content:"";position:absolute;left:4%;right:4%;top:50%;height:2px;background:#ff4b2b}
+.camoff{position:absolute;inset:0;display:flex;flex-direction:column;gap:10px;align-items:center;justify-content:center;color:#fff;text-align:center;padding:20px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.in{flex:1 1 160px;font:16px Rubik,sans-serif;padding:11px 14px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);min-height:48px}
+.btn{min-height:48px;padding:10px 18px;border-radius:12px;border:2px solid currentColor;background:transparent;cursor:pointer;font-weight:600;display:inline-flex;align-items:center;justify-content:center}
+.btn.main{background:var(--y);color:var(--yi);border-color:var(--y);font-size:18px;width:100%;min-height:56px}
+.btn.dark{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn.red{border-color:var(--r);color:var(--r)}
+.msg{color:var(--mute);min-height:1.5em;margin:10px 0 0;font-size:15px}
+.msg.err{color:var(--r)}
+.link{all:unset;cursor:pointer;color:var(--mute);text-decoration:underline;font-size:15px;padding:8px 0}
+.prod{display:flex;gap:14px;align-items:center;margin-bottom:6px}
+.prod .th{width:72px;height:72px}
+.prod .nmin{font:600 18px Rubik,sans-serif;width:100%;border:0;border-bottom:2px solid var(--line);background:transparent;color:var(--ink);padding:6px 0;border-radius:0}
+.prod .sub{color:var(--mute);font-size:14px}
+label.lb{display:block;font-weight:600;margin:18px 0 8px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+.chip{flex:none;min-height:44px;padding:0 14px;border-radius:999px;border:2px solid var(--line);background:var(--bg);cursor:pointer;font-weight:500}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.step{display:flex;align-items:center;gap:6px}
+.step button{width:48px;height:48px;border-radius:12px;border:2px solid var(--line);background:var(--bg);font-size:22px;cursor:pointer}
+.step output{min-width:40px;text-align:center;font-size:20px;font-weight:700}
+.left{font-weight:600}
+.facts{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.tag{display:inline-block;border-radius:999px;padding:2px 10px;font-size:14px;font-weight:500;background:var(--card);border:1px solid var(--line)}
+.tag.r{background:var(--r);color:#fff;border-color:var(--r)}
+.ns{color:#fff;border:0}
+.acts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:18px}
+
+/* aviso con deshacer */
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(88px + env(safe-area-inset-bottom));z-index:20;background:#151412;color:#fff;border-radius:14px;padding:8px 8px 8px 16px;display:flex;align-items:center;gap:12px;width:min(92vw,420px);box-shadow:0 8px 24px rgba(0,0,0,.3)}
+.toast span{flex:1}
+.toast button{min-height:44px;padding:0 14px;border:0;border-radius:10px;background:var(--y);color:#151412;font-weight:700;cursor:pointer}
+@media(prefers-reduced-motion:no-preference){.sheet{animation:up .22s ease-out}@keyframes up{from{transform:translateY(24px);opacity:.4}}}
 </style>
 </head>
 <body>
 <header class="top"><div class="wrap">
-  <h1>Escáner de alimentos</h1>
-  <div class="cam">
-    <video id="v" playsinline muted></video>
-    <div class="aim" id="aim" hidden></div>
-    <div class="off" id="off"><button class="big" id="start" type="button">Abrir cámara</button><span>Apunta al código de barras y se lee solo</span></div>
+  <h1>Mi nevera</h1>
+  <div class="sum" id="sum">
+    <button type="button" class="k-gone" data-f="gone" aria-pressed="false"><b id="cGone">0</b><span>Caducados</span></button>
+    <button type="button" class="k-soon" data-f="week" aria-pressed="false"><b id="cWeek">0</b><span>Esta semana</span></button>
+    <button type="button" data-f="all" aria-pressed="true"><b id="cAll">0</b><span>En total</span></button>
   </div>
-  <form class="row" id="manual">
-    <input type="text" id="num" inputmode="numeric" placeholder="O escribe el número" autocomplete="off" aria-label="Número del código de barras">
-    <button class="btn" type="submit">Buscar</button>
-  </form>
 </div></header>
 
 <main><div class="wrap">
-  <p class="status" id="st">Pulsa «Abrir cámara» para empezar.</p>
-  <section id="res"></section>
-  <section class="desp" id="desp"></section>
-  <section class="hist" id="hist"></section>
-  <input id="fd" type="file" accept="image/*" capture="environment" hidden>
-  <p class="note">Datos de <a href="https://es.openfoodfacts.org" target="_blank" rel="noopener">Open Food Facts</a>, base de datos libre hecha por voluntarios: puede faltar o haber errores. Comprueba alérgenos y fechas en el envase.</p>
+  <input class="search" id="q" type="search" placeholder="Buscar en la nevera" aria-label="Buscar en la nevera" hidden>
+  <div id="list"></div>
 </div></main>
+
+<button class="fab" id="addBtn" type="button"><span>+</span> Añadir alimento</button>
+
+<!-- Añadir -->
+<div class="ov" id="add" hidden><div class="sheet full wrap" role="dialog" aria-modal="true" aria-labelledby="addT">
+  <div class="bar"><h3 id="addT">Añadir alimento</h3><button class="x" type="button" data-close>Listo</button></div>
+  <section id="sScan">
+    <div class="cam"><video id="v" playsinline muted></video><div class="aim" id="aim" hidden></div>
+      <div class="camoff" id="camoff"><button class="btn main" id="camBtn" type="button" style="width:auto">Abrir cámara</button><span>Apunta al código de barras</span></div></div>
+    <form class="row" id="manual"><input class="in" id="num" inputmode="numeric" placeholder="O escribe el número" autocomplete="off" aria-label="Número del código de barras"><button class="btn" type="submit">Buscar</button></form>
+    <p class="msg" id="scanMsg"></p>
+    <button class="link" id="noCode" type="button">No tiene código de barras (fruta, comida casera…)</button>
+  </section>
+  <section id="sForm" hidden>
+    <div class="prod"><div id="pImg"></div><div style="flex:1"><input class="nmin" id="pName" placeholder="Nombre del alimento" aria-label="Nombre del alimento" autocomplete="off"><div class="sub" id="pSub"></div></div></div>
+    <label class="lb" for="pDate">¿Cuándo caduca?</label>
+    <div class="chips" id="quick"></div>
+    <div class="row"><input class="in" type="date" id="pDate"><button class="btn" id="ocrBtn" type="button">Leer fecha con foto</button></div>
+    <p class="msg" id="ocrMsg"></p>
+    <label class="lb">Unidades</label>
+    <div class="step"><button type="button" data-u="-1" aria-label="Una menos">−</button><output id="pUnits">1</output><button type="button" data-u="1" aria-label="Una más">+</button></div>
+    <div style="margin-top:22px"><button class="btn main" id="saveBtn" type="button">Guardar en la nevera</button></div>
+    <div style="text-align:center;margin-top:6px"><button class="link" id="backScan" type="button">Escanear otro producto</button></div>
+  </section>
+  <input id="fd" type="file" accept="image/*" capture="environment" hidden>
+</div></div>
+
+<!-- Detalle -->
+<div class="ov" id="det" hidden><div class="sheet wrap" role="dialog" aria-modal="true" aria-labelledby="dName">
+  <div class="bar"><span></span><button class="x" type="button" data-close>Cerrar</button></div>
+  <div class="prod"><div id="dImg"></div><div style="flex:1"><h3 id="dName" style="margin:0;font-size:20px;line-height:1.2"></h3><div class="sub" id="dSub"></div></div></div>
+  <div class="facts" id="dFacts"></div>
+  <label class="lb" for="dDate">Caduca</label>
+  <div class="row" style="margin-top:0;align-items:center"><input class="in" type="date" id="dDate"><span class="left" id="dLeft"></span></div>
+  <label class="lb">Unidades</label>
+  <div class="step"><button type="button" data-du="-1" aria-label="Una menos">−</button><output id="dUnits">1</output><button type="button" data-du="1" aria-label="Una más">+</button></div>
+  <div class="acts">
+    <button class="btn dark" id="dEat" type="button">Me lo he comido</button>
+    <button class="btn red" id="dThrow" type="button">Lo he tirado</button>
+  </div>
+</div></div>
+
+<div class="toast" id="toast" hidden role="status"><span id="tMsg"></span><button type="button" id="tUndo">Deshacer</button></div>
 
 <script src="https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const st=(t,err)=>{$('#st').textContent=t;$('#st').className='status'+(err?' err':'')};
-const v=$('#v');let stream=null,timer=null,busy=false,last='',lastAt=0,detector=null,zr=null,hints=null;
+const pad=n=>String(n).padStart(2,'0');
+const iso=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const addDays=n=>{const d=new Date();d.setDate(d.getDate()+n);return iso(d)};
+const lastDay=(y,m)=>`${y}-${pad(m)}-${pad(new Date(y,m,0).getDate())}`;
+const fmt=s=>{const[y,m,d]=s.split('-');return `${d}/${m}/${y}`};
+const MES=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+const fmtShort=s=>{const[y,m,d]=s.split('-').map(Number);return `${d} ${MES[m-1]}${y!==new Date().getFullYear()?' '+y:''}`};
+const left=s=>{const[y,m,d]=s.split('-').map(Number);const t=new Date();t.setHours(0,0,0,0);return Math.round((new Date(y,m-1,d)-t)/864e5)};
+const leftTxt=n=>n<-1?`Caducó hace ${-n} días`:n===-1?'Caducó ayer':n===0?'Caduca hoy':n===1?'Caduca mañana':`Quedan ${n} días`;
+const state=n=>n==null?'none':n<0?'gone':n<=2?'soon':n<=7?'week':'ok';
 
-// ---------- cámara y lectura ----------
+// ---------- datos (en este móvil) ----------
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
+const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+let items=load('nevera-items',null);
+if(!items){ // trae lo que hubiera en «Mi despensa» de la versión anterior
+  items=load('esc-desp',[]).map(x=>({id:String(x.id),code:x.c,name:x.n||x.c,date:x.d,units:1,added:Date.now()}));store('nevera-items',items);
+}
+const prodCache=load('nevera-prod',{});
+const saveItems=()=>{store('nevera-items',items);draw()};
+const logOut=(it,why)=>{const l=load('nevera-log',[]);l.push({code:it.code,name:it.name,date:it.date,why,at:Date.now()});store('nevera-log',l.slice(-300))};
+
+// ---------- lista ----------
+let filter='all',q='';
+const thumb=(img,name,cls='th')=>img&&/^https:\/\//.test(img)?`<img class="${cls}" src="${esc(img)}" alt="">`:`<div class="${cls}" aria-hidden="true">${esc((name||'?').trim().charAt(0).toUpperCase())}</div>`;
+function draw(){
+  const all=items.map(x=>({...x,n:x.date?left(x.date):null}));
+  $('#cGone').textContent=all.filter(x=>x.n!=null&&x.n<0).length;
+  $('#cWeek').textContent=all.filter(x=>x.n!=null&&x.n>=0&&x.n<=7).length;
+  $('#cAll').textContent=all.length;
+  document.querySelectorAll('#sum button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.f===filter));
+  $('#q').hidden=items.length<8;
+  let l=all.filter(x=>filter==='all'||(filter==='gone'?x.n!=null&&x.n<0:x.n!=null&&x.n>=0&&x.n<=7));
+  if(q)l=l.filter(x=>(x.name+' '+(x.brand||'')).toLowerCase().includes(q));
+  l.sort((a,b)=>(a.n??1e9)-(b.n??1e9)||a.name.localeCompare(b.name));
+  if(!items.length){$('#list').innerHTML=`<div class="empty"><svg viewBox="0 0 120 150" aria-hidden="true"><rect x="14" y="6" width="92" height="138" rx="14" fill="none" stroke="currentColor" stroke-width="4"/><line x1="14" y1="54" x2="106" y2="54" stroke="currentColor" stroke-width="4"/><rect x="26" y="22" width="5" height="20" rx="2.5" fill="currentColor"/><rect x="26" y="66" width="5" height="26" rx="2.5" fill="currentColor"/><circle cx="60" cy="104" r="12" fill="#ffd400"/><rect x="78" y="88" width="14" height="28" rx="4" fill="#ffd400"/></svg><b>Tu nevera está vacía</b>Pulsa «Añadir alimento» y escanea el primero.</div>`;return}
+  if(!l.length){$('#list').innerHTML=`<div class="empty"><b>Nada por aquí</b>${filter==='gone'?'No tienes nada caducado.':filter==='week'?'Nada caduca esta semana.':'No hay resultados.'}</div>`;return}
+  const groups=[['Caducados',x=>x.n!=null&&x.n<0],['Hoy y mañana',x=>x.n===0||x.n===1],['Esta semana',x=>x.n>=2&&x.n<=7],['Más adelante',x=>x.n>7],['Sin fecha',x=>x.n==null]];
+  $('#list').innerHTML=groups.map(([t,f])=>{const g=l.filter(f);if(!g.length)return'';
+    return `<h2><span>${t}</span><span>${g.length}</span></h2>`+g.map(x=>`<div class="item ${state(x.n)}">
+      <button class="open" type="button" data-open="${esc(x.id)}">${thumb(x.img,x.name)}<span><span class="nm">${esc(x.name)}${x.units>1?`<span class="units">×${x.units}</span>`:''}</span>
+      <span class="when">${x.date?`<b>${leftTxt(x.n)}</b> · ${fmtShort(x.date)}`:'Sin fecha de caducidad'}</span></span></button>
+      <button class="use" type="button" data-use="${esc(x.id)}" aria-label="Gastar una unidad de ${esc(x.name)}">${x.units>1?'−1':'Usado'}</button></div>`).join('')}).join('');
+}
+$('#sum').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;filter=filter===b.dataset.f?'all':b.dataset.f;draw()});
+$('#q').addEventListener('input',e=>{q=e.target.value.trim().toLowerCase();draw()});
+$('#list').addEventListener('click',e=>{
+  const u=e.target.closest('[data-use]');if(u){useOne(u.dataset.use,'comido');return}
+  const o=e.target.closest('[data-open]');if(o)openDet(o.dataset.open);
+});
+
+// ---------- quitar con deshacer ----------
+let undoSnap=null,tTimer=null;
+function toast(msg,undo){
+  $('#tMsg').textContent=msg;$('#tUndo').hidden=!undo;$('#toast').hidden=false;
+  clearTimeout(tTimer);tTimer=setTimeout(()=>{$('#toast').hidden=true;undoSnap=null},undo?6000:2500);
+}
+$('#tUndo').addEventListener('click',()=>{if(undoSnap){items=undoSnap.items;store('nevera-log',undoSnap.log);saveItems();undoSnap=null}$('#toast').hidden=true});
+function useOne(id,why){
+  const it=items.find(x=>x.id===id);if(!it)return;
+  undoSnap={items:JSON.parse(JSON.stringify(items)),log:load('nevera-log',[])};
+  if(it.units>1){it.units--;toast(`${it.name}: quedan ${it.units}`,true)}
+  else{items=items.filter(x=>x.id!==id);toast(`Quitado: ${it.name}`,true)}
+  logOut(it,why);saveItems();
+}
+function removeAll(id,why){
+  const it=items.find(x=>x.id===id);if(!it)return;
+  undoSnap={items:JSON.parse(JSON.stringify(items)),log:load('nevera-log',[])};
+  items=items.filter(x=>x.id!==id);for(let i=0;i<it.units;i++)logOut(it,why);
+  saveItems();toast(`${why==='tirado'?'Tirado':'Quitado'}: ${it.name}`,true);
+}
+
+// ---------- hojas ----------
+function openOv(el){el.hidden=false;document.body.classList.add('lock')}
+function closeOv(el){el.hidden=true;if($('#add').hidden&&$('#det').hidden)document.body.classList.remove('lock');if(el.id==='add')stopCam()}
+document.querySelectorAll('.ov').forEach(o=>{o.addEventListener('click',e=>{if(e.target===o||e.target.closest('[data-close]'))closeOv(o)})});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.ov:not([hidden])').forEach(closeOv)});
+
+// ---------- detalle ----------
+let detId=null;
+function openDet(id){
+  const it=items.find(x=>x.id===id);if(!it)return;detId=id;
+  $('#dImg').innerHTML=thumb(it.img,it.name);$('#dName').textContent=it.name;
+  $('#dSub').textContent=[it.brand,it.qty].filter(Boolean).join(' · ');
+  const NSC={a:'#038141',b:'#85bb2f',c:'#c99400',d:'#ee8100',e:'#e63e11'};
+  $('#dFacts').innerHTML=(NSC[it.ns]?`<span class="tag ns" style="background:${NSC[it.ns]}">Nutri-Score ${esc(it.ns.toUpperCase())}</span>`:'')+(it.allergens||[]).map(a=>`<span class="tag r">${esc(a)}</span>`).join('');
+  $('#dDate').value=it.date||'';$('#dUnits').textContent=it.units;detLeft();openOv($('#det'));
+}
+function detLeft(){const v=$('#dDate').value;$('#dLeft').textContent=v?leftTxt(left(v)):''}
+$('#dDate').addEventListener('change',()=>{const it=items.find(x=>x.id===detId);if(!it)return;it.date=$('#dDate').value||null;detLeft();saveItems()});
+$('#det').addEventListener('click',e=>{const b=e.target.closest('[data-du]');if(!b)return;const it=items.find(x=>x.id===detId);if(!it)return;
+  it.units=Math.max(1,Math.min(99,it.units+ +b.dataset.du));$('#dUnits').textContent=it.units;saveItems()});
+$('#dEat').addEventListener('click',()=>{closeOv($('#det'));removeAll(detId,'comido')});
+$('#dThrow').addEventListener('click',()=>{closeOv($('#det'));removeAll(detId,'tirado')});
+
+// ---------- añadir: cámara y lectura de código ----------
+const v=$('#v');let stream=null,timer=null,busy=false,detector=null,zr=null,lastTxt='',lastAt=0;
 async function initDecoders(){
-  if('BarcodeDetector'in window){try{const f=await BarcodeDetector.getSupportedFormats();if(f.includes('ean_13'))detector=new BarcodeDetector({formats:f.filter(x=>['ean_13','ean_8','upc_a','upc_e','code_128','data_matrix','qr_code'].includes(x))})}catch(e){}}
-  if(!detector&&window.ZXing){const Z=ZXing;hints=new Map();hints.set(Z.DecodeHintType.TRY_HARDER,true);
-    hints.set(Z.DecodeHintType.POSSIBLE_FORMATS,[Z.BarcodeFormat.EAN_13,Z.BarcodeFormat.EAN_8,Z.BarcodeFormat.UPC_A,Z.BarcodeFormat.UPC_E,Z.BarcodeFormat.CODE_128,Z.BarcodeFormat.DATA_MATRIX]);
-    zr=new Z.MultiFormatReader();zr.setHints(hints)}
+  if(detector||zr)return;
+  if('BarcodeDetector'in window){try{const f=await BarcodeDetector.getSupportedFormats();if(f.includes('ean_13'))detector=new BarcodeDetector({formats:f.filter(x=>['ean_13','ean_8','upc_a','upc_e','code_128','data_matrix'].includes(x))})}catch(e){}}
+  if(!detector&&window.ZXing){const Z=ZXing,h=new Map();h.set(Z.DecodeHintType.TRY_HARDER,true);
+    h.set(Z.DecodeHintType.POSSIBLE_FORMATS,[Z.BarcodeFormat.EAN_13,Z.BarcodeFormat.EAN_8,Z.BarcodeFormat.UPC_A,Z.BarcodeFormat.UPC_E,Z.BarcodeFormat.CODE_128,Z.BarcodeFormat.DATA_MATRIX]);
+    zr=new Z.MultiFormatReader();zr.setHints(h)}
 }
 const cv=document.createElement('canvas'),g=cv.getContext('2d',{willReadFrequently:true});
 async function tick(){
   if(busy||!stream||v.readyState<2)return;busy=true;
-  try{
-    let txt=null;
+  try{let txt=null;
     if(detector){const r=await detector.detect(v);if(r[0])txt=r[0].rawValue}
-    else if(zr){
-      // recorta la zona central (la del recuadro) para ir más rápido
-      const W=v.videoWidth,H=v.videoHeight,cw=W*.8,ch=H*.5;cv.width=Math.min(1000,cw);cv.height=cv.width*ch/cw;
-      g.drawImage(v,W*.1,H*.25,cw,ch,0,0,cv.width,cv.height);
-      try{txt=zr.decodeWithState(new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(new ZXing.HTMLCanvasElementLuminanceSource(cv)))).getText()}catch(e){}
-    }
-    if(txt&&!(txt===last&&Date.now()-lastAt<4000)){last=txt;lastAt=Date.now();if(navigator.vibrate)navigator.vibrate(80);show(txt)}
+    else if(zr){const W=v.videoWidth,H=v.videoHeight,cw=W*.8,ch=H*.5;cv.width=Math.min(1000,cw);cv.height=cv.width*ch/cw;g.drawImage(v,W*.1,H*.25,cw,ch,0,0,cv.width,cv.height);
+      try{txt=zr.decodeWithState(new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(new ZXing.HTMLCanvasElementLuminanceSource(cv)))).getText()}catch(e){}}
+    if(txt&&!(txt===lastTxt&&Date.now()-lastAt<3000)){lastTxt=txt;lastAt=Date.now();if(navigator.vibrate)navigator.vibrate(80);stopCam();found(txt)}
   }finally{busy=false}
 }
 async function startCam(){
-  if(!navigator.mediaDevices?.getUserMedia){st('Este navegador no deja usar la cámara. Escribe el número.',true);return}
-  st('Abriendo la cámara…');
+  const m=$('#scanMsg');m.className='msg';
+  if(!navigator.mediaDevices?.getUserMedia){m.textContent='Este navegador no deja usar la cámara. Escribe el número.';return}
   try{
     stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false});
-    v.srcObject=stream;await v.play();$('#off').hidden=true;$('#aim').hidden=false;
-    await initDecoders();
-    if(!detector&&!zr){st('No se ha cargado el lector. Escribe el número.',true);return}
-    timer=setInterval(tick,detector?200:300);st('Apunta al código de barras.');
-  }catch(e){st(e.name==='NotAllowedError'?'Has denegado la cámara. Dale permiso en el navegador y vuelve a intentarlo.':'No se ha podido abrir la cámara.',true)}
+    v.srcObject=stream;await v.play();$('#camoff').hidden=true;$('#aim').hidden=false;
+    await initDecoders();if(!detector&&!zr){m.textContent='No se ha cargado el lector. Escribe el número.';return}
+    timer=setInterval(tick,detector?200:300);m.textContent='Apunta al código de barras.';
+  }catch(e){stream=null;$('#camoff').hidden=false;m.className='msg err';m.textContent=e.name==='NotAllowedError'?'Has denegado la cámara. Dale permiso en el navegador.':'No se ha podido abrir la cámara.'}
 }
-$('#start').addEventListener('click',startCam);
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&stream){stream.getTracks().forEach(t=>t.stop());stream=null;clearInterval(timer);$('#off').hidden=false;$('#aim').hidden=true;$('#start').textContent='Volver a abrir la cámara'}});
-$('#manual').addEventListener('submit',e=>{e.preventDefault();const x=$('#num').value.replace(/\s/g,'');if(x)show(x);else st('Escribe el número del código.',true)});
+function stopCam(){clearInterval(timer);if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;$('#camoff').hidden=false;$('#aim').hidden=true}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stopCam()});
+$('#camBtn').addEventListener('click',startCam);
+$('#addBtn').addEventListener('click',()=>{openOv($('#add'));showScan()});
+function showScan(){$('#sForm').hidden=true;$('#sScan').hidden=false;$('#num').value='';$('#scanMsg').textContent='';startCam()}
+$('#backScan').addEventListener('click',showScan);
+$('#manual').addEventListener('submit',e=>{e.preventDefault();const x=$('#num').value.replace(/\s/g,'');if(x){stopCam();found(x)}});
+$('#noCode').addEventListener('click',()=>{stopCam();fillForm({code:'',name:'',img:null},null)});
 
-// ---------- utilidades de código ----------
-const GS1=[[0,139,'EE. UU. y Canadá'],[200,299,'Código interno de la tienda'],[300,379,'Francia'],[380,380,'Bulgaria'],[400,440,'Alemania'],[450,459,'Japón'],[460,469,'Rusia'],[490,499,'Japón'],[500,509,'Reino Unido'],[520,521,'Grecia'],[539,539,'Irlanda'],[540,549,'Bélgica y Luxemburgo'],[560,560,'Portugal'],[570,579,'Dinamarca'],[590,590,'Polonia'],[594,594,'Rumanía'],[599,599,'Hungría'],[611,611,'Marruecos'],[640,649,'Finlandia'],[690,699,'China'],[700,709,'Noruega'],[730,739,'Suecia'],[750,750,'México'],[760,769,'Suiza'],[770,771,'Colombia'],[778,779,'Argentina'],[780,780,'Chile'],[789,790,'Brasil'],[800,839,'Italia'],[840,849,'España'],[859,859,'República Checa'],[869,869,'Turquía'],[870,879,'Países Bajos'],[880,880,'Corea del Sur'],[890,890,'India'],[900,919,'Austria'],[930,939,'Australia'],[940,949,'Nueva Zelanda']];
-const country=c=>{const d=c.length===12?'0'+c:c;if(d.length!==13)return null;const p=+d.slice(0,3);for(const[a,b,n]of GS1)if(p>=a&&p<=b)return n;return null};
-function gs1(t){ // GS1 DataMatrix: (01) producto, (17) caducidad, (15) consumo preferente, (10) lote
+// GS1 DataMatrix (algunos envases nuevos): trae la fecha
+function gs1(t){
   const s=t.replace(/^\]d2|^\]C1/,'').replace(/[()]/g,''),o={};let i=0;if(!/^01\d{14}/.test(s))return null;
   while(i<s.length){const ai=s.slice(i,i+2);i+=2;
-    if(ai==='01'){o.gtin=s.slice(i,i+14);i+=14}
-    else if(['11','13','15','17'].includes(ai)){o[ai]=s.slice(i,i+6);i+=6}
-    else if(['10','21'].includes(ai)){const e=s.indexOf('\x1d',i);o[ai]=s.slice(i,e<0?undefined:e);i=e<0?s.length:e+1}else break}
-  const f=d=>d&&`${d.slice(4,6)==='00'?'final de ':d.slice(4,6)+'/'}${d.slice(2,4)}/20${d.slice(0,2)}`;
+    if(ai==='01'){o.gtin=s.slice(i,i+14);i+=14}else if(['11','13','15','17'].includes(ai)){o[ai]=s.slice(i,i+6);i+=6}
+    else if(['10','21'].includes(ai)){const e=s.indexOf('\x1d',i);i=e<0?s.length:e+1}else break}
   const d=o['17']||o['15'];
-  const iso=d?(d.slice(4,6)==='00'?lastDay(2000+ +d.slice(0,2),+d.slice(2,4)):`20${d.slice(0,2)}-${d.slice(2,4)}-${d.slice(4,6)}`):'';
-  return{gtin:o.gtin.replace(/^0/,''),cad:f(o['17']),pref:f(o['15']),lote:o['10'],iso};
+  return{gtin:o.gtin.replace(/^0/,''),date:d?(d.slice(4,6)==='00'?lastDay(2000+ +d.slice(0,2),+d.slice(2,4)):`20${d.slice(0,2)}-${d.slice(2,4)}-${d.slice(4,6)}`):null};
 }
-
-// ---------- datos del producto ----------
 const AL={milk:'Leche',gluten:'Gluten',eggs:'Huevo',nuts:'Frutos de cáscara',peanuts:'Cacahuete',soybeans:'Soja',fish:'Pescado',crustaceans:'Crustáceos',molluscs:'Moluscos',celery:'Apio',mustard:'Mostaza','sesame-seeds':'Sésamo','sulphur-dioxide-and-sulphites':'Sulfitos',lupin:'Altramuz'};
-const tagName=t=>{const k=t.replace(/^\w\w:/,'');return AL[k]||k.replace(/-/g,' ').replace(/^./,c=>c.toUpperCase())};
-const NS={a:['#038141','Muy buena'],b:['#85bb2f','Buena'],c:['#e6a700','Regular'],d:['#ee8100','Mala'],e:['#e63e11','Muy mala']};
-const NOVA={1:['#038141','Sin procesar o mínimamente'],2:['#e6a700','Ingrediente culinario'],3:['#ee8100','Procesado'],4:['#e63e11','Ultraprocesado']};
-const LV={low:['#038141','bajo'],moderate:['#e6a700','moderado'],high:['#e63e11','alto']};
-const NUT=[['energy-kcal','Energía','kcal'],['fat','Grasas','g'],['saturated-fat','  de las cuales saturadas','g'],['carbohydrates','Hidratos de carbono','g'],['sugars','  de los cuales azúcares','g'],['fiber','Fibra','g'],['proteins','Proteínas','g'],['salt','Sal','g']];
-const LVK={fat:'fat','saturated-fat':'saturated-fat',sugars:'sugars',salt:'salt'};
-const cache=new Map();let ctl=null;
-
-async function show(raw){
-  const gi=gs1(raw),code=(gi?gi.gtin:raw).trim();
-  if(!/^\d{6,14}$/.test(code)){st('Ese código no es de un producto (no son números de 8 a 14 cifras).',true);return}
-  st('Buscando '+code+'…');$('#res').innerHTML='';
-  ctl?.abort();ctl=new AbortController();
-  try{
-    let p=cache.get(code);
-    if(!p){
-      const r=await fetch(`https://world.openfoodfacts.org/api/v2/product/${code}.json?lc=es`,{signal:ctl.signal});
-      const j=await r.json();p=j.status===1?j.product:null;cache.set(code,p);
-    }
-    render(code,p,gi);
-  }catch(e){if(e.name!=='AbortError')st('Sin conexión con la base de datos. Revisa internet y prueba otra vez.',true)}
-}
-function render(code,p,gi){
-  const pais=country(code);
-  const fecha=gi&&(gi.cad||gi.pref)?`<div class="exp">${gi.cad?'Caduca: '+esc(gi.cad):'Consumir pref. antes de: '+esc(gi.pref)}</div>`:'';
+async function found(raw){
+  const gi=gs1(raw),code=(gi?gi.gtin:raw).trim(),m=$('#scanMsg');
+  if(!/^\d{6,14}$/.test(code)){m.className='msg err';m.textContent='Ese código no es de un producto. Prueba otra vez.';startCam();return}
+  m.className='msg';m.textContent='Buscando el producto…';
+  let p=prodCache[code];
   if(!p){
-    $('#res').innerHTML=`<div class="ticket"><h2>Producto no encontrado</h2><p class="sub">El código <span class="code">${esc(code)}</span> no está en Open Food Facts todavía.</p>${fecha}
-      <dl><dt>Prefijo</dt><dd>${esc(pais||'Desconocido')}</dd></dl>
-      <p class="note">Puedes añadirlo tú con la app de Open Food Facts y ayudar a otros.</p></div>`;
-    addDateBox(code,'',null,gi);st('No encontrado.',true);save(code,'');return;
+    const mine=items.find(x=>x.code===code); // ya lo tuviste: reutiliza sus datos
+    try{
+      const r=await fetch(`https://world.openfoodfacts.org/api/v2/product/${code}.json?lc=es&fields=product_name,product_name_es,generic_name_es,brands,quantity,image_front_small_url,nutriscore_grade,allergens_tags`);
+      const j=await r.json();
+      if(j.status===1){const d=j.product;p={code,name:d.product_name_es||d.product_name||d.generic_name_es||'',brand:(d.brands||'').split(',')[0].trim(),qty:d.quantity||'',img:d.image_front_small_url||null,ns:d.nutriscore_grade||null,allergens:(d.allergens_tags||[]).map(t=>{const k=t.replace(/^\w\w:/,'');return AL[k]||k})};prodCache[code]=p;store('nevera-prod',prodCache)}
+    }catch(e){}
+    if(!p&&mine)p={code,name:mine.name,brand:mine.brand,qty:mine.qty,img:mine.img,ns:mine.ns,allergens:mine.allergens};
   }
-  const name=p.product_name_es||p.product_name||p.generic_name_es||p.generic_name||'Sin nombre';
-  const img=p.image_front_small_url||p.image_front_url||p.image_url;
-  const n=p.nutriments||{},lv=p.nutrient_levels||{};
-  const rows=NUT.filter(([k])=>n[k+'_100g']!=null).map(([k,l,u])=>{
-    const L=LV[lv[LVK[k]]];const ind=l.startsWith('  ');
-    return `<tr><td style="${ind?'padding-left:18px;color:var(--mute)':''}">${L?`<span class="lv" style="background:${L[0]}" title="${L[1]}"></span>`:''}${esc(l.trim())}</td><td class="n">${esc(Math.round(n[k+'_100g']*10)/10)} ${u}</td>${p.serving_size?`<td class="n">${n[k+'_serving']!=null?esc(Math.round(n[k+'_serving']*10)/10)+' '+u:'—'}</td>`:''}</tr>`}).join('');
-  const al=(p.allergens_tags||[]).map(tagName),tr=(p.traces_tags||[]).map(tagName);
-  const ns=NS[p.nutriscore_grade],nv=NOVA[p.nova_group],eco=NS[p.ecoscore_grade];
-  const t=(k,x)=>x?`<dt>${k}</dt><dd>${esc(x)}</dd>`:'';
-  const lvTxt=Object.entries(lv).map(([k,x])=>LV[x]?`${{fat:'Grasas','saturated-fat':'Saturadas',sugars:'Azúcares',salt:'Sal'}[k]||k}: ${LV[x][1]}`:'').filter(Boolean);
-  $('#res').innerHTML=`<div class="ticket">
-    <div class="head">${img&&/^https:\/\//.test(img)?`<img src="${esc(img)}" alt="">`:''}
-      <div><h2>${esc(name)}</h2><div class="sub">${esc([p.brands,p.quantity].filter(Boolean).join(' · '))}</div><div class="sub code">${esc(code)}</div></div></div>
-    ${fecha}
-    <div class="scores">
-      ${ns?`<div class="sc" style="background:${ns[0]}">Nutri-Score ${p.nutriscore_grade.toUpperCase()}<small>${ns[1]}</small></div>`:''}
-      ${nv?`<div class="sc" style="background:${nv[0]}">NOVA ${p.nova_group}<small>${nv[1]}</small></div>`:''}
-      ${eco?`<div class="sc" style="background:${eco[0]}">Eco-Score ${p.ecoscore_grade.toUpperCase()}<small>Impacto ambiental</small></div>`:''}
-    </div>
-    ${al.length?`<h3>Alérgenos</h3>${al.map(x=>`<span class="tag r">${esc(x)}</span>`).join('')}`:''}
-    ${tr.length?`<h3>Puede contener trazas de</h3>${tr.map(x=>`<span class="tag">${esc(x)}</span>`).join('')}`:''}
-    ${rows?`<h3>Información nutricional</h3><table><tr><th></th><th class="n">Por 100 g</th>${p.serving_size?`<th class="n">Por ración (${esc(p.serving_size)})</th>`:''}</tr>${rows}</table>`:''}
-    ${lvTxt.length?`<p class="note" style="margin-top:8px">Niveles: ${esc(lvTxt.join(' · '))}</p>`:''}
-    ${p.ingredients_text_es||p.ingredients_text?`<h3>Ingredientes</h3><p style="margin:0">${esc(p.ingredients_text_es||p.ingredients_text)}</p>`:''}
-    ${p.additives_tags?.length?`<h3>Aditivos</h3>${p.additives_tags.map(x=>`<span class="tag">${esc(x.replace(/^\w\w:/,'').toUpperCase())}</span>`).join('')}`:''}
-    <h3>Más datos</h3>
-    <dl>${t('Categoría',(p.categories||'').split(',').slice(-2).join(',').trim())}${t('Etiquetas',p.labels)}${t('Origen ingredientes',p.origins)}${t('Fabricado en',p.manufacturing_places)}${t('Envase',p.packaging)}${t('Conservación',p.conservation_conditions_es||p.conservation_conditions)}${t('Se vende en',p.stores)}${t('Prefijo del código',pais)}${gi?.lote?t('Lote',gi.lote):''}</dl>
-  </div>`;
-  addDateBox(code,name,img,gi);
-  st('Producto encontrado.');save(code,name);
+  fillForm(p||{code,name:'',img:null},gi?.date,!p);
 }
 
-// ---------- fecha de caducidad (OCR local con Tesseract.js) ----------
-function lastDay(y,m){return `${y}-${String(m).padStart(2,'0')}-${String(new Date(y,m,0).getDate()).padStart(2,'0')}`}
-const pad=n=>String(n).padStart(2,'0');
-const todayISO=()=>{const d=new Date();return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`};
-const fmt=iso=>{const[y,m,d]=iso.split('-');return `${d}/${m}/${y}`};
-const daysLeft=iso=>{const[y,m,d]=iso.split('-').map(Number);const t=new Date();t.setHours(0,0,0,0);return Math.round((new Date(y,m-1,d)-t)/864e5)};
-let cur=null;
-function addDateBox(code,name,img,gi){
-  cur={code,name,img};
-  const box=document.createElement('div');box.className='ticket';
-  box.innerHTML=`<h2>Fecha de caducidad</h2>
-    <p class="sub" style="margin:0 0 12px">Haz una foto de cerca a la fecha impresa en el envase y la intento leer.</p>
-    <div class="row" style="margin:0">
-      <label class="btn fill" for="fd">Foto de la fecha</label>
-      <input type="date" id="dd" aria-label="Fecha de caducidad" value="${esc(gi?.iso||'')}">
-    </div>
-    <div id="ocr" class="note" style="margin-top:10px">${gi?.iso?'Fecha leída del código 2D.':''}</div>
-    <div class="row"><button class="btn red" id="keep" type="button">Guardar en mi despensa</button></div>`;
-  $('#res').appendChild(box);
-  $('#keep').addEventListener('click',()=>{
-    const d=$('#dd').value;if(!d){$('#ocr').textContent='Pon una fecha antes de guardar.';$('#dd').focus();return}
-    let l=desp().filter(x=>!(x.c===cur.code&&x.d===d));l.push({c:cur.code,n:cur.name,d,id:Date.now()});setDesp(l);
-    $('#ocr').textContent='Guardado en tu despensa.';$('#desp').scrollIntoView({behavior:'smooth',block:'start'});
-  });
+// ---------- añadir: formulario ----------
+let draft=null;
+const QUICK=[['Hoy',0],['3 días',3],['1 semana',7],['2 semanas',14],['1 mes',30],['3 meses',90]];
+function fillForm(p,date,notFound){
+  draft={...p,units:1};
+  $('#sScan').hidden=true;$('#sForm').hidden=false;
+  $('#pImg').innerHTML=thumb(p.img,p.name||'?');$('#pName').value=p.name||'';
+  $('#pSub').textContent=notFound?'No lo encuentro en la base de datos: escribe el nombre.':[p.brand,p.qty].filter(Boolean).join(' · ')||(p.code?'':'Sin código de barras');
+  $('#pDate').value=date||'';$('#ocrMsg').textContent=date?'Fecha leída del código.':'';$('#pUnits').textContent='1';
+  $('#quick').innerHTML=QUICK.map(([t,n])=>`<button type="button" class="chip" data-n="${n}" aria-pressed="false">${t}</button>`).join('');
+  if(!p.name)setTimeout(()=>$('#pName').focus(),50);
 }
+$('#quick').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;$('#pDate').value=addDays(+b.dataset.n);
+  document.querySelectorAll('#quick .chip').forEach(c=>c.setAttribute('aria-pressed',c===b));$('#ocrMsg').textContent=''});
+$('#pDate').addEventListener('input',()=>document.querySelectorAll('#quick .chip').forEach(c=>c.setAttribute('aria-pressed','false')));
+$('#sForm').addEventListener('click',e=>{const b=e.target.closest('[data-u]');if(!b||!draft)return;draft.units=Math.max(1,Math.min(99,draft.units+ +b.dataset.u));$('#pUnits').textContent=draft.units});
+$('#saveBtn').addEventListener('click',()=>{
+  const name=$('#pName').value.trim();if(!name){$('#ocrMsg').className='msg err';$('#ocrMsg').textContent='Ponle un nombre.';$('#pName').focus();return}
+  const date=$('#pDate').value||null;
+  const same=items.find(x=>x.code&&x.code===draft.code&&x.date===date);
+  if(same)same.units+=draft.units;
+  else items.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),code:draft.code||'',name,brand:draft.brand||'',qty:draft.qty||'',img:draft.img||null,ns:draft.ns||null,allergens:draft.allergens||[],date,units:draft.units,added:Date.now()});
+  if(draft.code&&prodCache[draft.code]&&prodCache[draft.code].name!==name){prodCache[draft.code].name=name;store('nevera-prod',prodCache)}
+  saveItems();toast(`Añadido: ${name}`,false);showScan();
+});
+
+// ---------- fecha por foto (lector de texto local, Tesseract.js) ----------
 let tessP=null,worker=null;
 function loadTess(){
   if(!tessP)tessP=new Promise((ok,ko)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/tesseract.js@6.0.1/dist/tesseract.min.js';s.onload=ok;s.onerror=()=>{tessP=null;ko()};document.head.appendChild(s)})
-    .then(async()=>{worker=await Tesseract.createWorker('eng',1,{logger:m=>{if(m.status==='recognizing text'&&$('#ocr'))$('#ocr').textContent=`Leyendo la fecha… ${Math.round(m.progress*100)} %`}});
+    .then(async()=>{worker=await Tesseract.createWorker('eng',1,{logger:m=>{if(m.status==='recognizing text')$('#ocrMsg').textContent=`Leyendo la fecha… ${Math.round(m.progress*100)} %`}});
       await worker.setParameters({tessedit_char_whitelist:'0123456789/.-: ',tessedit_pageseg_mode:'11'})});
   return tessP;
 }
-function prep(img,invert){ // gris, contraste y tamaño para ayudar al OCR
+function prep(img,invert){
   const sc=Math.min(1,1600/Math.max(img.naturalWidth,img.naturalHeight));
   const c=document.createElement('canvas');c.width=img.naturalWidth*sc;c.height=img.naturalHeight*sc;
   const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(img,0,0,c.width,c.height);
   const im=x.getImageData(0,0,c.width,c.height),p=im.data;let s=0;
-  for(let i=0;i<p.length;i+=4){const g=.3*p[i]+.59*p[i+1]+.11*p[i+2];p[i]=g;s+=g}
+  for(let i=0;i<p.length;i+=4){const gr=.3*p[i]+.59*p[i+1]+.11*p[i+2];p[i]=gr;s+=gr}
   const avg=s/(p.length/4);
-  for(let i=0;i<p.length;i+=4){let g=(p[i]-avg)*1.8+128;if(invert)g=255-g;g=g<0?0:g>255?255:g;p[i]=p[i+1]=p[i+2]=g}
+  for(let i=0;i<p.length;i+=4){let gr=(p[i]-avg)*1.8+128;if(invert)gr=255-gr;gr=gr<0?0:gr>255?255:gr;p[i]=p[i+1]=p[i+2]=gr}
   x.putImageData(im,0,0);return c;
 }
 function findDates(txt){
-  const out=new Set(),y0=new Date().getFullYear()-2,yy=y=>y<100?2000+y:y;
+  const out=new Set(),y0=new Date().getFullYear()-2,yy=y=>y<100?2000+y:y,ok=(y,mo,d)=>d>=1&&d<=31&&mo>=1&&mo<=12&&y>=y0&&y<=y0+12&&new Date(y,mo-1,d).getDate()===d;
   const t=txt.replace(/\s*([./\-])\s*/g,'$1');
-  for(const m of t.matchAll(/(?<!\d)(\d{1,2})[./\- ](\d{1,2})[./\- ](\d{4}|\d{2})(?!\d)/g)){
-    const d=+m[1],mo=+m[2],y=yy(+m[3]);
-    if(d>=1&&d<=31&&mo>=1&&mo<=12&&y>=y0&&y<=y0+12&&new Date(y,mo-1,d).getDate()===d)out.add(`${y}-${pad(mo)}-${pad(d)}`);
-  }
-  for(const m of t.matchAll(/(?<![\d./\-])(\d{1,2})[./\-](\d{4})(?![\d])/g)){const mo=+m[1],y=+m[2];if(mo>=1&&mo<=12&&y>=y0&&y<=y0+12)out.add(lastDay(y,mo))}
-  for(const m of t.matchAll(/(?<!\d)(\d{2})(\d{2})(\d{2})(?!\d)/g)){const d=+m[1],mo=+m[2],y=2000+ +m[3];if(d>=1&&d<=31&&mo>=1&&mo<=12&&y>=y0&&y<=y0+12&&new Date(y,mo-1,d).getDate()===d)out.add(`${y}-${pad(mo)}-${pad(d)}`)}
+  for(const m of t.matchAll(/(?<!\d)(\d{1,2})[./\- ](\d{1,2})[./\- ](\d{4}|\d{2})(?!\d)/g)){const y=yy(+m[3]);if(ok(y,+m[2],+m[1]))out.add(`${y}-${pad(+m[2])}-${pad(+m[1])}`)}
+  for(const m of t.matchAll(/(?<![\d./\-])(\d{1,2})[./\-](\d{4})(?!\d)/g)){const mo=+m[1],y=+m[2];if(mo>=1&&mo<=12&&y>=y0&&y<=y0+12)out.add(lastDay(y,mo))}
+  for(const m of t.matchAll(/(?<!\d)(\d{2})(\d{2})(\d{2})(?!\d)/g)){const y=2000+ +m[3];if(ok(y,+m[2],+m[1]))out.add(`${y}-${m[2]}-${m[1]}`)}
   return [...out].sort();
 }
+$('#ocrBtn').addEventListener('click',()=>$('#fd').click());
 $('#fd').addEventListener('change',async e=>{
-  const file=e.target.files[0];e.target.value='';if(!file||!$('#ocr'))return;
-  $('#ocr').textContent='Preparando el lector de texto (la primera vez tarda unos segundos)…';
+  const file=e.target.files[0];e.target.value='';if(!file)return;const m=$('#ocrMsg');m.className='msg';
+  m.textContent='Preparando el lector de texto (la primera vez tarda unos segundos)…';
   try{
     const img=await new Promise((ok,ko)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=ko;i.src=URL.createObjectURL(file)});
     await loadTess();
     let txt=(await worker.recognize(prep(img,false))).data.text,ds=findDates(txt);
     if(!ds.length){txt+=' '+(await worker.recognize(prep(img,true))).data.text;ds=findDates(txt)}
-    if(!ds.length){$('#ocr').textContent='No he encontrado ninguna fecha. Acércate más, con buena luz y sin reflejos, o ponla a mano.';return}
-    const best=ds[ds.length-1];$('#dd').value=best; // si hay varias, la más tardía suele ser la de caducidad
-    $('#ocr').innerHTML=ds.length>1?'He encontrado varias fechas, toca la correcta: '+ds.map(d=>`<button type="button" class="tag" data-d="${d}" style="border:0;cursor:pointer">${fmt(d)}</button>`).join(''):`He leído ${fmt(best)}. Compruébala antes de guardar.`;
-  }catch(err){$('#ocr').textContent='No se ha podido cargar el lector de texto. Revisa la conexión o pon la fecha a mano.'}
+    if(!ds.length){m.className='msg err';m.textContent='No he encontrado la fecha. Acércate más, con buena luz y sin reflejos, o elígela arriba.';return}
+    $('#pDate').value=ds[ds.length-1];
+    m.innerHTML=ds.length>1?'He visto varias fechas, toca la buena: '+ds.map(d=>`<button type="button" class="chip" data-d="${d}" style="min-height:36px;margin:4px 4px 0 0">${fmt(d)}</button>`).join(''):`He leído ${fmt(ds[0])}. Compruébala.`;
+  }catch(err){m.className='msg err';m.textContent='No se ha podido usar el lector de texto. Elige la fecha a mano.'}
 });
-$('#res').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(b)$('#dd').value=b.dataset.d});
+$('#ocrMsg').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(b)$('#pDate').value=b.dataset.d});
 
-// ---------- mi despensa ----------
-const desp=()=>{try{return JSON.parse(localStorage.getItem('esc-desp')||'[]')}catch(e){return[]}};
-function setDesp(l){try{localStorage.setItem('esc-desp',JSON.stringify(l))}catch(e){}drawDesp()}
-function drawDesp(){
-  const l=desp().sort((a,b)=>a.d<b.d?-1:1);
-  if(!l.length){$('#desp').innerHTML='';return}
-  $('#desp').innerHTML='<h3>Mi despensa</h3>'+l.map(x=>{const n=daysLeft(x.d);const cls=n<0?'gone':n<=3?'soon':n<=7?'week':'';
-    const txt=n<0?`Caducado hace ${-n} ${-n===1?'día':'días'}`:n===0?'Caduca hoy':n===1?'Caduca mañana':`Quedan ${n} días`;
-    return `<div class="it ${cls}"><div><b>${esc(x.n||x.c)}</b><span>${fmt(x.d)} · ${txt}</span></div><button type="button" class="del" data-id="${x.id}" aria-label="Quitar ${esc(x.n||x.c)}">Quitar</button></div>`}).join('');
-}
-$('#desp').addEventListener('click',e=>{const b=e.target.closest('.del');if(b)setDesp(desp().filter(x=>String(x.id)!==b.dataset.id))});
-drawDesp();
-
-// ---------- historial ----------
-const hist=()=>{try{return JSON.parse(localStorage.getItem('esc-hist')||'[]')}catch(e){return[]}};
-function save(c,n){let h=hist().filter(x=>x.c!==c);h.unshift({c,n});try{localStorage.setItem('esc-hist',JSON.stringify(h.slice(0,15)))}catch(e){}drawHist()}
-function drawHist(){const h=hist();$('#hist').innerHTML=h.length?'<h3>Escaneados hace poco</h3>'+h.map((x,i)=>`<button type="button" data-i="${i}"><span>${esc(x.n||'No encontrado')}</span><span>${esc(x.c)}</span></button>`).join(''):''}
-$('#hist').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const x=hist()[+b.dataset.i];if(x){show(x.c);scrollTo({top:0,behavior:'smooth'})}});
-drawHist();
+// al cambiar de día, recalcula
+let today=iso(new Date());setInterval(()=>{if(iso(new Date())!==today){today=iso(new Date());draw()}},60000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)draw()});
+draw();
 }
 </script>
 </body>
