@@ -127,6 +127,19 @@ label.lb{display:block;font-weight:600;margin:18px 0 8px}
 .sc small{display:block;font-weight:400;font-size:12px;opacity:.9}
 .scores{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .histbox{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-top:14px}
+/* abierto */
+.openbtn{width:100%;margin-top:18px;border-color:var(--y);background:var(--y);color:var(--yi)}
+.openinfo{margin-top:18px;background:light-dark(#fff6cc,#2b2610);border:1px solid light-dark(#f0d96a,#5a4c12);border-radius:14px;padding:10px 14px}
+.otag{font-size:12px;font-weight:700;background:var(--ink);color:var(--bg);border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:2px;white-space:nowrap}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px}
+.seg button{min-height:48px;border:0;border-radius:10px;background:transparent;font-weight:600;font-size:17px;cursor:pointer}
+.seg button[aria-checked=true]{background:var(--ink);color:var(--bg)}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px}
+.grid button{min-height:56px;border-radius:14px;border:2px solid var(--line);background:var(--bg);font-size:22px;font-weight:700;cursor:pointer}
+.grid button[aria-pressed=true]{background:var(--y);border-color:var(--y);color:var(--yi)}
+.big{display:flex;align-items:center;gap:16px;margin:16px 0 0;padding:12px 14px;background:var(--card);border-radius:14px}
+.big output{font-size:28px;font-weight:800}
+.big b{display:block;font-size:18px}.big span{display:block;color:var(--mute);font-size:15px}
 @media(prefers-reduced-motion:no-preference){.sheet{animation:up .22s ease-out}@keyframes up{from{transform:translateY(24px);opacity:.4}}}
 </style>
 </head>
@@ -187,6 +200,8 @@ label.lb{display:block;font-weight:600;margin:18px 0 8px}
     <div class="row" style="margin-top:0;align-items:center"><input class="in" type="date" id="dDate"><span class="left" id="dLeft"></span></div>
     <label class="lb">Unidades</label>
     <div class="step"><button type="button" data-du="-1" aria-label="Una menos">−</button><output id="dUnits">1</output><button type="button" data-du="1" aria-label="Una más">+</button></div>
+    <div class="openinfo" id="dOpenInfo" hidden></div>
+    <button class="btn openbtn" id="dOpen" type="button">Lo he abierto</button>
     <div class="acts">
       <button class="btn dark" id="dEat" type="button">Me lo he comido</button>
       <button class="btn red" id="dThrow" type="button">Lo he tirado</button>
@@ -200,6 +215,24 @@ label.lb{display:block;font-weight:600;margin:18px 0 8px}
     </div>
   </div>
   <div class="info" id="dInfo"></div>
+</div></div>
+
+<!-- Abierto -->
+<div class="ov" id="opn" hidden><div class="sheet wrap" role="dialog" aria-modal="true" aria-labelledby="oT">
+  <div class="bar"><h3 id="oT">¿Lo guardas abierto?</h3><button class="x" type="button" data-close>Cancelar</button></div>
+  <p style="margin:0 0 14px" id="oSub">Una vez abierto, ¿en cuánto tiempo hay que consumirlo?</p>
+  <div class="seg" role="radiogroup" aria-label="Unidad de tiempo">
+    <button type="button" role="radio" data-unit="d" aria-checked="true">Días</button>
+    <button type="button" role="radio" data-unit="w" aria-checked="false">Semanas</button>
+  </div>
+  <div class="grid" id="oChips"></div>
+  <div class="big" aria-live="polite">
+    <div class="step"><button type="button" data-o="-1" aria-label="Uno menos">−</button><output id="oN">3</output><button type="button" data-o="1" aria-label="Uno más">+</button></div>
+    <div><b id="oUnit">días</b><span id="oDate"></span></div>
+  </div>
+  <p class="msg" id="oWarn"></p>
+  <button class="btn main" id="oSave" type="button">Guardar abierto</button>
+  <div style="text-align:center;margin-top:6px"><button class="link" id="oEat" type="button">No, me lo acabo ahora</button></div>
 </div></div>
 
 <div class="toast" id="toast" hidden role="status"><span id="tMsg"></span><button type="button" id="tUndo">Deshacer</button></div>
@@ -252,7 +285,7 @@ function draw(){
   const groups=[['Caducados',x=>x.n!=null&&x.n<0],['Hoy y mañana',x=>x.n===0||x.n===1],['Esta semana',x=>x.n>=2&&x.n<=7],['Más adelante',x=>x.n>7],['Sin fecha',x=>x.n==null]];
   $('#list').innerHTML=groups.map(([t,f])=>{const g=l.filter(f);if(!g.length)return'';
     return `<h2><span>${t}</span><span>${g.length}</span></h2>`+g.map(x=>`<div class="item ${state(x.n)}">
-      <button class="open" type="button" data-open="${esc(x.id)}">${thumb(x.img,x.name)}<span><span class="nm">${esc(x.name)}${x.units>1?`<span class="units">×${x.units}</span>`:''}</span>
+      <button class="open" type="button" data-open="${esc(x.id)}">${thumb(x.img,x.name)}<span><span class="nm">${esc(x.name)}${x.opened?'<span class="otag">ABIERTO</span>':''}${x.units>1?`<span class="units">×${x.units}</span>`:''}</span>
       <span class="when">${x.date?`<b>${leftTxt(x.n)}</b> · ${fmtShort(x.date)}`:'Sin fecha de caducidad'}</span></span></button>
       <button class="use" type="button" data-use="${esc(x.id)}" aria-label="Gastar una unidad de ${esc(x.name)}">${x.units>1?'−1':'Usado'}</button></div>`).join('')}).join('');
 }
@@ -314,7 +347,7 @@ $('#vH').addEventListener('click',e=>{
 
 // ---------- hojas ----------
 function openOv(el){el.hidden=false;document.body.classList.add('lock')}
-function closeOv(el){el.hidden=true;if($('#add').hidden&&$('#det').hidden)document.body.classList.remove('lock');if(el.id==='add')stopCam()}
+function closeOv(el){el.hidden=true;if([...document.querySelectorAll('.ov')].every(o=>o.hidden))document.body.classList.remove('lock');if(el.id==='add')stopCam()}
 document.querySelectorAll('.ov').forEach(o=>{o.addEventListener('click',e=>{if(e.target===o||e.target.closest('[data-close]'))closeOv(o)})});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.ov:not([hidden])').forEach(closeOv)});
 
@@ -363,7 +396,9 @@ function openDet(id,hist){
   $('#dEdit').hidden=detHist;$('#dHist').hidden=!detHist;
   if(detHist){const d=new Date(it.at);
     $('#dHistTxt').textContent=`${it.why==='tirado'?'Lo tiraste':'Te lo comiste'} el ${fmt(iso(d))} a las ${hhmm(it.at)}${it.units>1?` (${it.units} unidades)`:''}.${it.date?` Caducaba el ${fmt(it.date)}.`:''}`}
-  else{$('#dDate').value=it.date||'';$('#dUnits').textContent=it.units;detLeft()}
+  else{$('#dDate').value=it.date||'';$('#dUnits').textContent=it.units;detLeft();
+    $('#dOpenInfo').hidden=!it.opened;$('#dOpen').textContent=it.opened?'Cambiar los días de abierto':'Lo he abierto';
+    if(it.opened)$('#dOpenInfo').innerHTML=`<b>Abierto el ${esc(fmtShort(iso(new Date(it.opened))))}</b> · consumir en ${esc(durTxt(it.openDays))}${it.pkgDate?`<br><span class="when">Fecha del envase: ${esc(fmt(it.pkgDate))}</span>`:''}`}
   drawInfo(it.code);openOv($('#det'));$('#det .sheet').scrollTop=0;
 }
 $('#dBack').addEventListener('click',()=>{const h=log.find(x=>x.id===detId);if(!h)return;snap();
@@ -374,6 +409,49 @@ function detLeft(){const v=$('#dDate').value;$('#dLeft').textContent=v?leftTxt(l
 $('#dDate').addEventListener('change',()=>{const it=items.find(x=>x.id===detId);if(!it)return;it.date=$('#dDate').value||null;detLeft();saveItems()});
 $('#det').addEventListener('click',e=>{const b=e.target.closest('[data-du]');if(!b)return;const it=items.find(x=>x.id===detId);if(!it)return;
   it.units=Math.max(1,Math.min(99,it.units+ +b.dataset.du));$('#dUnits').textContent=it.units;saveItems()});
+// ---------- abierto: consumir en X días o semanas ----------
+const durTxt=d=>d%7===0&&d>=7?`${d/7} ${d===7?'semana':'semanas'}`:`${d} ${d===1?'día':'días'}`;
+const dateFrom=(ts,n)=>{const d=new Date(ts);d.setDate(d.getDate()+n);return iso(d)};
+const OCH={d:[1,2,3,4,5,6,7,10],w:[1,2,3,4,5,6,8,12]};
+let oUnit='d',oNum=3;
+const oDays=()=>oUnit==='w'?oNum*7:oNum;
+function oDraw(){
+  const it=items.find(x=>x.id===detId);if(!it)return;
+  document.querySelectorAll('#opn .seg button').forEach(b=>b.setAttribute('aria-checked',b.dataset.unit===oUnit));
+  $('#oChips').innerHTML=OCH[oUnit].map(n=>`<button type="button" data-n="${n}" aria-pressed="${n===oNum}" aria-label="${n} ${oUnit==='w'?'semanas':'días'}">${n}</button>`).join('');
+  $('#oN').textContent=oNum;$('#oUnit').textContent=oUnit==='w'?(oNum===1?'semana':'semanas'):(oNum===1?'día':'días');
+  const from=it.opened||Date.now(),d=dateFrom(from,oDays()),pkg=it.opened?it.pkgDate:it.date;
+  const fin=pkg&&pkg<d?pkg:d;
+  $('#oDate').textContent='Consumir antes del '+fmtShort(fin);
+  $('#oWarn').textContent=pkg&&pkg<d?`La fecha del envase (${fmt(pkg)}) es antes: se queda esa.`:'';
+}
+function openOpen(){
+  const it=items.find(x=>x.id===detId);if(!it)return;
+  const pref=it.openDays||(it.code&&prodCache[it.code]?.openDays)||3;
+  if(pref%7===0&&pref>=7){oUnit='w';oNum=pref/7}else{oUnit='d';oNum=pref}
+  $('#oT').textContent=it.opened?'¿Cuántos días aguanta abierto?':'¿Lo guardas abierto?';
+  $('#oSub').textContent=(it.opened?`Abierto el ${fmtShort(iso(new Date(it.opened)))}. `:'')+'Una vez abierto, ¿en cuánto tiempo hay que consumirlo?';
+  $('#oEat').hidden=!!it.opened;
+  oDraw();openOv($('#opn'));
+}
+$('#dOpen').addEventListener('click',openOpen);
+$('#opn .seg').addEventListener('click',e=>{const b=e.target.closest('[data-unit]');if(!b||b.dataset.unit===oUnit)return;
+  oUnit=b.dataset.unit;oNum=oUnit==='w'?Math.max(1,Math.round(oNum/7)):Math.min(99,oNum*7);oDraw()});
+$('#oChips').addEventListener('click',e=>{const b=e.target.closest('[data-n]');if(b){oNum=+b.dataset.n;oDraw()}});
+$('#opn').addEventListener('click',e=>{const b=e.target.closest('[data-o]');if(b){oNum=Math.max(1,Math.min(99,oNum+ +b.dataset.o));oDraw()}});
+$('#oSave').addEventListener('click',()=>{
+  let it=items.find(x=>x.id===detId);if(!it)return;snap();
+  const days=oDays();
+  if(!it.opened){
+    if(it.units>1){it.units--;const o={...JSON.parse(JSON.stringify(it)),id:newId(),units:1};items.push(o);it=o}
+    it.pkgDate=it.date||null;it.opened=Date.now();
+  }
+  it.openDays=days;const d=dateFrom(it.opened,days);it.date=it.pkgDate&&it.pkgDate<d?it.pkgDate:d;
+  if(it.code&&prodCache[it.code]){prodCache[it.code].openDays=days;store('nevera-prod',prodCache)}
+  saveItems();closeOv($('#opn'));closeOv($('#det'));toast(`Abierto: consumir antes del ${fmtShort(it.date)}`,true);
+});
+$('#oEat').addEventListener('click',()=>{closeOv($('#opn'));closeOv($('#det'));useOne(detId,'comido')});
+
 $('#dEat').addEventListener('click',()=>{closeOv($('#det'));removeAll(detId,'comido')});
 $('#dThrow').addEventListener('click',()=>{closeOv($('#det'));removeAll(detId,'tirado')});
 
