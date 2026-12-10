@@ -97,6 +97,36 @@ label.lb{display:block;font-weight:600;margin:18px 0 8px}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(88px + env(safe-area-inset-bottom));z-index:20;background:#151412;color:#fff;border-radius:14px;padding:8px 8px 8px 16px;display:flex;align-items:center;gap:12px;width:min(92vw,420px);box-shadow:0 8px 24px rgba(0,0,0,.3)}
 .toast span{flex:1}
 .toast button{min-height:44px;padding:0 14px;border:0;border-radius:10px;background:var(--y);color:#151412;font-weight:700;cursor:pointer}
+/* pestañas */
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:rgba(0,0,0,.08);border-radius:14px;padding:4px;margin-top:12px}
+.tabs button{min-height:44px;border:0;border-radius:10px;background:transparent;color:var(--yi);font-weight:600;cursor:pointer}
+.tabs button[aria-selected=true]{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.15)}
+/* historial */
+.hsum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:4px 0 8px}
+.hsum div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.hsum b{display:block;font-size:24px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
+.hsum span{font-size:14px;color:var(--mute)}
+.hrow{all:unset;cursor:pointer;display:flex;align-items:center;gap:12px;width:100%;padding:10px 0;border-bottom:1px solid var(--line)}
+.hrow:focus-visible{outline:3px solid var(--r)}
+.hrow .th{width:44px;height:44px;font-size:17px}
+.why{font-size:13px;font-weight:600;border-radius:999px;padding:1px 9px;white-space:nowrap;flex:none}
+.why.comido{background:light-dark(#e3f4ea,#16301f);color:var(--g)}.why.tirado{background:light-dark(#fdeae6,#2a1814);color:var(--r)}
+.clear{display:block;margin:18px auto 0}
+/* ficha con todos los datos */
+.sheet{max-height:94%}
+.info h4{font-size:16px;margin:20px 0 6px}
+.info p{margin:0}
+.info table{width:100%;border-collapse:collapse;font-size:15px}
+.info td,.info th{padding:6px 0;border-bottom:1px solid var(--line);text-align:left;font-weight:400}
+.info th{color:var(--mute);font-size:13px}
+.info .n{padding-left:12px;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.lv{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px}
+.info dl{display:grid;grid-template-columns:minmax(0,8.5em) minmax(0,1fr);gap:6px 12px;margin:0;font-size:15px}
+.info dt{color:var(--mute)}.info dd{margin:0}
+.sc{border-radius:12px;padding:6px 10px;color:#fff;font-weight:700;line-height:1.2;font-size:15px}
+.sc small{display:block;font-weight:400;font-size:12px;opacity:.9}
+.scores{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.histbox{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-top:14px}
 @media(prefers-reduced-motion:no-preference){.sheet{animation:up .22s ease-out}@keyframes up{from{transform:translateY(24px);opacity:.4}}}
 </style>
 </head>
@@ -108,11 +138,18 @@ label.lb{display:block;font-weight:600;margin:18px 0 8px}
     <button type="button" class="k-soon" data-f="week" aria-pressed="false"><b id="cWeek">0</b><span>Esta semana</span></button>
     <button type="button" data-f="all" aria-pressed="true"><b id="cAll">0</b><span>En total</span></button>
   </div>
+  <div class="tabs" role="tablist">
+    <button type="button" role="tab" id="tabN" aria-selected="true" aria-controls="vN">En la nevera</button>
+    <button type="button" role="tab" id="tabH" aria-selected="false" aria-controls="vH">Historial</button>
+  </div>
 </div></header>
 
 <main><div class="wrap">
-  <input class="search" id="q" type="search" placeholder="Buscar en la nevera" aria-label="Buscar en la nevera" hidden>
-  <div id="list"></div>
+  <section id="vN" role="tabpanel" aria-labelledby="tabN">
+    <input class="search" id="q" type="search" placeholder="Buscar en la nevera" aria-label="Buscar en la nevera" hidden>
+    <div id="list"></div>
+  </section>
+  <section id="vH" role="tabpanel" aria-labelledby="tabH" hidden></section>
 </div></main>
 
 <button class="fab" id="addBtn" type="button"><span>+</span> Añadir alimento</button>
@@ -145,15 +182,24 @@ label.lb{display:block;font-weight:600;margin:18px 0 8px}
 <div class="ov" id="det" hidden><div class="sheet wrap" role="dialog" aria-modal="true" aria-labelledby="dName">
   <div class="bar"><span></span><button class="x" type="button" data-close>Cerrar</button></div>
   <div class="prod"><div id="dImg"></div><div style="flex:1"><h3 id="dName" style="margin:0;font-size:20px;line-height:1.2"></h3><div class="sub" id="dSub"></div></div></div>
-  <div class="facts" id="dFacts"></div>
-  <label class="lb" for="dDate">Caduca</label>
-  <div class="row" style="margin-top:0;align-items:center"><input class="in" type="date" id="dDate"><span class="left" id="dLeft"></span></div>
-  <label class="lb">Unidades</label>
-  <div class="step"><button type="button" data-du="-1" aria-label="Una menos">−</button><output id="dUnits">1</output><button type="button" data-du="1" aria-label="Una más">+</button></div>
-  <div class="acts">
-    <button class="btn dark" id="dEat" type="button">Me lo he comido</button>
-    <button class="btn red" id="dThrow" type="button">Lo he tirado</button>
+  <div id="dEdit">
+    <label class="lb" for="dDate">Caduca</label>
+    <div class="row" style="margin-top:0;align-items:center"><input class="in" type="date" id="dDate"><span class="left" id="dLeft"></span></div>
+    <label class="lb">Unidades</label>
+    <div class="step"><button type="button" data-du="-1" aria-label="Una menos">−</button><output id="dUnits">1</output><button type="button" data-du="1" aria-label="Una más">+</button></div>
+    <div class="acts">
+      <button class="btn dark" id="dEat" type="button">Me lo he comido</button>
+      <button class="btn red" id="dThrow" type="button">Lo he tirado</button>
+    </div>
   </div>
+  <div id="dHist" hidden>
+    <div class="histbox" id="dHistTxt"></div>
+    <div class="acts">
+      <button class="btn dark" id="dBack" type="button">Volver a la nevera</button>
+      <button class="btn red" id="dDel" type="button">Borrar del historial</button>
+    </div>
+  </div>
+  <div class="info" id="dInfo"></div>
 </div></div>
 
 <div class="toast" id="toast" hidden role="status"><span id="tMsg"></span><button type="button" id="tUndo">Deshacer</button></div>
@@ -183,7 +229,10 @@ if(!items){ // trae lo que hubiera en «Mi despensa» de la versión anterior
 }
 const prodCache=load('nevera-prod',{});
 const saveItems=()=>{store('nevera-items',items);draw()};
-const logOut=(it,why)=>{const l=load('nevera-log',[]);l.push({code:it.code,name:it.name,date:it.date,why,at:Date.now()});store('nevera-log',l.slice(-300))};
+const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+let log=load('nevera-log',[]);log.forEach(x=>{if(!x.id)x.id=newId();if(!x.units)x.units=1});
+const saveLog=()=>{store('nevera-log',log.slice(-500));drawHist()};
+const logOut=(it,why,units)=>{log.push({id:newId(),code:it.code,name:it.name,brand:it.brand||'',qty:it.qty||'',img:it.img||null,ns:it.ns||null,allergens:it.allergens||[],date:it.date||null,units,why,at:Date.now()});saveLog()};
 
 // ---------- lista ----------
 let filter='all',q='';
@@ -220,20 +269,48 @@ function toast(msg,undo){
   $('#tMsg').textContent=msg;$('#tUndo').hidden=!undo;$('#toast').hidden=false;
   clearTimeout(tTimer);tTimer=setTimeout(()=>{$('#toast').hidden=true;undoSnap=null},undo?6000:2500);
 }
-$('#tUndo').addEventListener('click',()=>{if(undoSnap){items=undoSnap.items;store('nevera-log',undoSnap.log);saveItems();undoSnap=null}$('#toast').hidden=true});
+const snap=()=>{undoSnap={items:JSON.parse(JSON.stringify(items)),log:JSON.parse(JSON.stringify(log))}};
+$('#tUndo').addEventListener('click',()=>{if(undoSnap){items=undoSnap.items;log=undoSnap.log;saveLog();saveItems();undoSnap=null}$('#toast').hidden=true});
 function useOne(id,why){
-  const it=items.find(x=>x.id===id);if(!it)return;
-  undoSnap={items:JSON.parse(JSON.stringify(items)),log:load('nevera-log',[])};
+  const it=items.find(x=>x.id===id);if(!it)return;snap();
   if(it.units>1){it.units--;toast(`${it.name}: quedan ${it.units}`,true)}
-  else{items=items.filter(x=>x.id!==id);toast(`Quitado: ${it.name}`,true)}
-  logOut(it,why);saveItems();
+  else{items=items.filter(x=>x.id!==id);toast(`Al historial: ${it.name}`,true)}
+  logOut(it,why,1);saveItems();
 }
 function removeAll(id,why){
-  const it=items.find(x=>x.id===id);if(!it)return;
-  undoSnap={items:JSON.parse(JSON.stringify(items)),log:load('nevera-log',[])};
-  items=items.filter(x=>x.id!==id);for(let i=0;i<it.units;i++)logOut(it,why);
-  saveItems();toast(`${why==='tirado'?'Tirado':'Quitado'}: ${it.name}`,true);
+  const it=items.find(x=>x.id===id);if(!it)return;snap();
+  items=items.filter(x=>x.id!==id);logOut(it,why,it.units);
+  saveItems();toast(`${why==='tirado'?'Tirado':'Comido'}: ${it.name}`,true);
 }
+
+// ---------- pestañas e historial ----------
+function tab(h){
+  $('#tabN').setAttribute('aria-selected',!h);$('#tabH').setAttribute('aria-selected',h);
+  $('#vN').hidden=h;$('#vH').hidden=!h;$('#sum').hidden=h;$('#addBtn').hidden=h;
+  if(h)drawHist();scrollTo(0,0);
+}
+$('#tabN').addEventListener('click',()=>tab(false));$('#tabH').addEventListener('click',()=>tab(true));
+const dayKey=t=>iso(new Date(t));
+const dayName=k=>{const n=-left(k);return n===0?'Hoy':n===1?'Ayer':n<7?['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'][new Date(k+'T12:00').getDay()]:fmtShort(k)};
+const hhmm=t=>{const d=new Date(t);return `${pad(d.getHours())}:${pad(d.getMinutes())}`};
+function drawHist(){
+  if($('#vH').hidden)return;
+  if(!log.length){$('#vH').innerHTML=`<div class="empty"><b>Aún no hay historial</b>Cuando gastes o tires un alimento, aparecerá aquí.</div>`;return}
+  const eat=log.filter(x=>x.why!=='tirado').reduce((s,x)=>s+x.units,0),thr=log.filter(x=>x.why==='tirado').reduce((s,x)=>s+x.units,0);
+  const l=[...log].sort((a,b)=>b.at-a.at),days=[...new Set(l.map(x=>dayKey(x.at)))];
+  $('#vH').innerHTML=`<div class="hsum"><div><b>${eat}</b><span>Comidos</span></div><div><b style="color:var(--r)">${thr}</b><span>Tirados</span></div><div><b>${eat+thr?Math.round(eat*100/(eat+thr)):0} %</b><span>Aprovechado</span></div></div>`+
+    days.map(k=>`<h2><span>${dayName(k)}</span></h2>`+l.filter(x=>dayKey(x.at)===k).map(x=>`<button class="hrow" type="button" data-h="${esc(x.id)}">${thumb(x.img,x.name)}
+      <span style="flex:1"><span class="nm">${esc(x.name)}${x.units>1?`<span class="units">×${x.units}</span>`:''}</span><span class="when">${hhmm(x.at)}${x.date?' · caducaba '+fmtShort(x.date):''}</span></span>
+      <span class="why ${x.why==='tirado'?'tirado':'comido'}">${x.why==='tirado'?'Tirado':'Comido'}</span></button>`).join('')).join('')+
+    `<button class="btn red clear" id="hClear" type="button">Vaciar historial</button>`;
+}
+let clearArm=0;
+$('#vH').addEventListener('click',e=>{
+  const r=e.target.closest('[data-h]');if(r){openDet(r.dataset.h,true);return}
+  const c=e.target.closest('#hClear');if(!c)return;
+  if(Date.now()-clearArm>4000){clearArm=Date.now();c.textContent='Pulsa otra vez para vaciarlo';return}
+  snap();log=[];saveLog();toast('Historial vacío',true);
+});
 
 // ---------- hojas ----------
 function openOv(el){el.hidden=false;document.body.classList.add('lock')}
@@ -242,15 +319,57 @@ document.querySelectorAll('.ov').forEach(o=>{o.addEventListener('click',e=>{if(e
 document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.ov:not([hidden])').forEach(closeOv)});
 
 // ---------- detalle ----------
-let detId=null;
-function openDet(id){
-  const it=items.find(x=>x.id===id);if(!it)return;detId=id;
-  $('#dImg').innerHTML=thumb(it.img,it.name);$('#dName').textContent=it.name;
-  $('#dSub').textContent=[it.brand,it.qty].filter(Boolean).join(' · ');
-  const NSC={a:'#038141',b:'#85bb2f',c:'#c99400',d:'#ee8100',e:'#e63e11'};
-  $('#dFacts').innerHTML=(NSC[it.ns]?`<span class="tag ns" style="background:${NSC[it.ns]}">Nutri-Score ${esc(it.ns.toUpperCase())}</span>`:'')+(it.allergens||[]).map(a=>`<span class="tag r">${esc(a)}</span>`).join('');
-  $('#dDate').value=it.date||'';$('#dUnits').textContent=it.units;detLeft();openOv($('#det'));
+let detId=null,detHist=false;
+const NS={a:['#038141','Muy buena'],b:['#85bb2f','Buena'],c:['#c99400','Regular'],d:['#ee8100','Mala'],e:['#e63e11','Muy mala']};
+const NOVA={1:['#038141','Sin procesar'],2:['#c99400','Ingrediente culinario'],3:['#ee8100','Procesado'],4:['#e63e11','Ultraprocesado']};
+const LV={low:['#038141','bajo'],moderate:['#c99400','moderado'],high:['#e63e11','alto']};
+const NUT=[['energy-kcal','Energía','kcal'],['fat','Grasas','g'],['saturated-fat','de las cuales saturadas','g',1],['carbohydrates','Hidratos de carbono','g'],['sugars','de los cuales azúcares','g',1],['fiber','Fibra','g'],['proteins','Proteínas','g'],['salt','Sal','g']];
+const tagName=t=>{const k=t.replace(/^\w\w:/,'');return AL[k]||k.replace(/-/g,' ').replace(/^./,c=>c.toUpperCase())};
+function infoHTML(d,code){
+  const n=d.nutriments||{},lv=d.nutrient_levels||{},sv=d.serving_size;
+  const r1=x=>esc(Math.round(x*10)/10);
+  const rows=NUT.filter(([k])=>n[k+'_100g']!=null).map(([k,l,u,ind])=>{const L=LV[lv[k]];
+    return `<tr><td style="${ind?'padding-left:18px;color:var(--mute)':''}">${L?`<span class="lv" style="background:${L[0]}" title="${L[1]}"></span>`:''}${l}</td><td class="n">${r1(n[k+'_100g'])} ${u}</td>${sv?`<td class="n">${n[k+'_serving']!=null?r1(n[k+'_serving'])+' '+u:'—'}</td>`:''}</tr>`}).join('');
+  const al=(d.allergens_tags||[]).map(tagName),tr=(d.traces_tags||[]).map(tagName);
+  const ns=NS[d.nutriscore_grade],nv=NOVA[d.nova_group],eco=NS[d.ecoscore_grade];
+  const t=(k,x)=>x?`<dt>${k}</dt><dd>${esc(x)}</dd>`:'';
+  const ing=d.ingredients_text_es||d.ingredients_text;
+  return `${ns||nv||eco?`<div class="scores">
+      ${ns?`<div class="sc" style="background:${ns[0]}">Nutri-Score ${esc(d.nutriscore_grade.toUpperCase())}<small>${ns[1]}</small></div>`:''}
+      ${nv?`<div class="sc" style="background:${nv[0]}">NOVA ${esc(d.nova_group)}<small>${nv[1]}</small></div>`:''}
+      ${eco?`<div class="sc" style="background:${eco[0]}">Eco-Score ${esc(d.ecoscore_grade.toUpperCase())}<small>Impacto ambiental</small></div>`:''}</div>`:''}
+    ${al.length?`<h4>Alérgenos</h4><div class="facts" style="margin:0">${al.map(x=>`<span class="tag r">${esc(x)}</span>`).join('')}</div>`:''}
+    ${tr.length?`<h4>Puede contener trazas de</h4><div class="facts" style="margin:0">${tr.map(x=>`<span class="tag">${esc(x)}</span>`).join('')}</div>`:''}
+    ${rows?`<h4>Información nutricional</h4><table><tr><th></th><th class="n">Por 100 g</th>${sv?`<th class="n">Por ración (${esc(sv)})</th>`:''}</tr>${rows}</table>`:''}
+    ${ing?`<h4>Ingredientes</h4><p>${esc(ing)}</p>`:''}
+    ${d.additives_tags?.length?`<h4>Aditivos</h4><div class="facts" style="margin:0">${d.additives_tags.map(x=>`<span class="tag">${esc(x.replace(/^\w\w:/,'').toUpperCase())}</span>`).join('')}</div>`:''}
+    <h4>Más datos</h4><dl>${t('Código',code)}${t('Categoría',(d.categories||'').split(',').slice(-2).join(',').trim())}${t('Etiquetas',d.labels)}${t('Origen',d.origins)}${t('Fabricado en',d.manufacturing_places)}${t('Envase',d.packaging)}${t('Conservación',d.conservation_conditions_es||d.conservation_conditions)}${t('Se vende en',d.stores)}</dl>
+    <p class="note" style="font-size:13px;color:var(--mute);margin-top:14px">Datos de Open Food Facts guardados en tu móvil el ${esc(d.savedAt?fmt(iso(new Date(d.savedAt))):'—')}.</p>`;
 }
+function drawInfo(code){
+  const box=$('#dInfo');
+  if(!code){box.innerHTML='';return}
+  const p=prodCache[code];
+  if(p?.d){box.innerHTML=infoHTML(p.d,code);return}
+  box.innerHTML='<p class="msg">Cargando los datos del producto…</p>';
+  fetchProd(code).then(p=>{if(detCode!==code)return;box.innerHTML=p?.d?infoHTML(p.d,code):'<p class="msg">No hay más datos de este producto.</p>'});
+}
+let detCode=null;
+function openDet(id,hist){
+  const it=(hist?log:items).find(x=>x.id===id);if(!it)return;detId=id;detHist=!!hist;detCode=it.code||null;
+  const p=it.code&&prodCache[it.code];
+  $('#dImg').innerHTML=thumb(it.img||p?.img,it.name);$('#dName').textContent=it.name;
+  $('#dSub').textContent=[it.brand,it.qty].filter(Boolean).join(' · ');
+  $('#dEdit').hidden=detHist;$('#dHist').hidden=!detHist;
+  if(detHist){const d=new Date(it.at);
+    $('#dHistTxt').textContent=`${it.why==='tirado'?'Lo tiraste':'Te lo comiste'} el ${fmt(iso(d))} a las ${hhmm(it.at)}${it.units>1?` (${it.units} unidades)`:''}.${it.date?` Caducaba el ${fmt(it.date)}.`:''}`}
+  else{$('#dDate').value=it.date||'';$('#dUnits').textContent=it.units;detLeft()}
+  drawInfo(it.code);openOv($('#det'));$('#det .sheet').scrollTop=0;
+}
+$('#dBack').addEventListener('click',()=>{const h=log.find(x=>x.id===detId);if(!h)return;snap();
+  log=log.filter(x=>x.id!==detId);items.push({id:newId(),code:h.code||'',name:h.name,brand:h.brand,qty:h.qty,img:h.img,ns:h.ns,allergens:h.allergens||[],date:h.date,units:h.units,added:Date.now()});
+  saveLog();saveItems();closeOv($('#det'));toast(`De vuelta en la nevera: ${h.name}`,true)});
+$('#dDel').addEventListener('click',()=>{snap();const h=log.find(x=>x.id===detId);log=log.filter(x=>x.id!==detId);saveLog();closeOv($('#det'));toast(`Borrado del historial: ${h?.name||''}`,true)});
 function detLeft(){const v=$('#dDate').value;$('#dLeft').textContent=v?leftTxt(left(v)):''}
 $('#dDate').addEventListener('change',()=>{const it=items.find(x=>x.id===detId);if(!it)return;it.date=$('#dDate').value||null;detLeft();saveItems()});
 $('#det').addEventListener('click',e=>{const b=e.target.closest('[data-du]');if(!b)return;const it=items.find(x=>x.id===detId);if(!it)return;
@@ -310,17 +429,27 @@ async function found(raw){
   const gi=gs1(raw),code=(gi?gi.gtin:raw).trim(),m=$('#scanMsg');
   if(!/^\d{6,14}$/.test(code)){m.className='msg err';m.textContent='Ese código no es de un producto. Prueba otra vez.';startCam();return}
   m.className='msg';m.textContent='Buscando el producto…';
-  let p=prodCache[code];
-  if(!p){
-    const mine=items.find(x=>x.code===code); // ya lo tuviste: reutiliza sus datos
-    try{
-      const r=await fetch(`https://world.openfoodfacts.org/api/v2/product/${code}.json?lc=es&fields=product_name,product_name_es,generic_name_es,brands,quantity,image_front_small_url,nutriscore_grade,allergens_tags`);
-      const j=await r.json();
-      if(j.status===1){const d=j.product;p={code,name:d.product_name_es||d.product_name||d.generic_name_es||'',brand:(d.brands||'').split(',')[0].trim(),qty:d.quantity||'',img:d.image_front_small_url||null,ns:d.nutriscore_grade||null,allergens:(d.allergens_tags||[]).map(t=>{const k=t.replace(/^\w\w:/,'');return AL[k]||k})};prodCache[code]=p;store('nevera-prod',prodCache)}
-    }catch(e){}
-    if(!p&&mine)p={code,name:mine.name,brand:mine.brand,qty:mine.qty,img:mine.img,ns:mine.ns,allergens:mine.allergens};
-  }
+  let p=prodCache[code]?.d?prodCache[code]:await fetchProd(code);
+  if(!p){const mine=[...items,...log].find(x=>x.code===code); // ya lo tuviste: reutiliza sus datos
+    if(mine)p={code,name:mine.name,brand:mine.brand,qty:mine.qty,img:mine.img,ns:mine.ns,allergens:mine.allergens}}
   fillForm(p||{code,name:'',img:null},gi?.date,!p);
+}
+// descarga y guarda en el móvil todos los datos del producto
+const FIELDS='product_name,product_name_es,generic_name_es,brands,quantity,image_front_small_url,nutriscore_grade,nova_group,ecoscore_grade,allergens_tags,traces_tags,nutriments,nutrient_levels,serving_size,ingredients_text,ingredients_text_es,additives_tags,categories,labels,origins,manufacturing_places,packaging,conservation_conditions,conservation_conditions_es,stores';
+async function fetchProd(code){
+  try{
+    const r=await fetch(`https://world.openfoodfacts.org/api/v2/product/${code}.json?lc=es&fields=${FIELDS}`);const j=await r.json();
+    if(j.status!==1)return null;const d=j.product;
+    const keep=['energy-kcal','fat','saturated-fat','carbohydrates','sugars','fiber','proteins','salt'],nu={};
+    for(const k of keep)for(const s of['_100g','_serving'])if(d.nutriments?.[k+s]!=null)nu[k+s]=d.nutriments[k+s];
+    d.nutriments=nu;d.savedAt=Date.now();
+    const old=prodCache[code];
+    const p={code,name:old?.name||d.product_name_es||d.product_name||d.generic_name_es||'',brand:(d.brands||'').split(',')[0].trim(),qty:d.quantity||'',img:d.image_front_small_url||null,ns:d.nutriscore_grade||null,allergens:(d.allergens_tags||[]).map(tagName),d};
+    prodCache[code]=p;store('nevera-prod',prodCache);
+    let ch=false;for(const it of[...items,...log])if(it.code===code){if(!it.img&&p.img){it.img=p.img;ch=true}if(!it.brand&&p.brand){it.brand=p.brand;ch=true}if(!it.qty&&p.qty){it.qty=p.qty;ch=true}}
+    if(ch){saveLog();saveItems();if(detCode===code)$('#dImg').innerHTML=thumb(p.img,p.name)}
+    return p;
+  }catch(e){return null}
 }
 
 // ---------- añadir: formulario ----------
