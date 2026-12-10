@@ -189,7 +189,7 @@ label.lb{display:block;font-weight:600;margin:18px 0 8px}
     <button class="link" id="noCode" type="button">No tiene código de barras (fruta, comida casera…)</button>
   </section>
   <section id="sForm" hidden>
-    <div class="prod"><button type="button" class="pic" id="pPic" aria-label="Hacer una foto al producto"><span id="pImg"></span><span class="cb">CAM</span></button><div style="flex:1"><input class="nmin" id="pName" placeholder="Nombre del alimento" aria-label="Nombre del alimento" autocomplete="off"><div class="sub" id="pSub"></div></div></div>
+    <div class="prod"><button type="button" class="pic" id="pPic" aria-label="Hacer una foto al producto"><span id="pImg"></span><span class="cb">CAM</span></button><div style="flex:1"><input class="nmin" id="pName" placeholder="Nombre del alimento" aria-label="Nombre del alimento" autocomplete="off"><div class="sub" id="pSub"></div><div class="sub" id="pCode" style="font-size:13px"></div></div></div>
     <details class="more" id="pMore"><summary>Marca y cantidad</summary><div class="row" style="margin-top:4px"><input class="in" id="pBrand" placeholder="Marca" aria-label="Marca" autocomplete="off"><input class="in" id="pQty" placeholder="Cantidad (500 g, 1 l…)" aria-label="Cantidad" autocomplete="off"></div></details>
     <label class="lb" for="pDate">¿Cuándo caduca?</label>
     <div class="chips" id="quick"></div>
@@ -293,7 +293,8 @@ $('#fp').addEventListener('change',async e=>{
   }catch(err){toast('No se ha podido usar la foto',false)}
 });
 function gcFotos(){ // borra fotos que ya no usa nadie
-  const used=new Set([...items,...log,...Object.values(prodCache)].map(x=>x.img).filter(x=>x?.startsWith('foto:')).map(x=>x.slice(5)));
+  let dr=null;try{dr=JSON.parse(sessionStorage.getItem('nevera-draft'))?.p}catch(e){}
+  const used=new Set([...items,...log,...Object.values(prodCache),...(dr?[dr]:[])].map(x=>x.img).filter(x=>x?.startsWith('foto:')).map(x=>x.slice(5)));
   let ch=false;for(const k in fotos)if(!used.has(k)){delete fotos[k];ch=true}if(ch)store('nevera-fotos',fotos);
 }
 const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -382,7 +383,7 @@ $('#vH').addEventListener('click',e=>{
 
 // ---------- hojas ----------
 function openOv(el){el.hidden=false;document.body.classList.add('lock')}
-function closeOv(el){el.hidden=true;if([...document.querySelectorAll('.ov')].every(o=>o.hidden))document.body.classList.remove('lock');if(el.id==='add')stopCam()}
+function closeOv(el){el.hidden=true;if([...document.querySelectorAll('.ov')].every(o=>o.hidden))document.body.classList.remove('lock');if(el.id==='add'){stopCam();dropDraft()}}
 document.querySelectorAll('.ov').forEach(o=>{o.addEventListener('click',e=>{if(e.target===o||e.target.closest('[data-close]'))closeOv(o)})});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.ov:not([hidden])').forEach(closeOv)});
 
@@ -523,7 +524,11 @@ async function tick(){
     if(detector){const r=await detector.detect(v);if(r[0])txt=r[0].rawValue}
     else if(zr){const W=v.videoWidth,H=v.videoHeight,cw=W*.8,ch=H*.5;cv.width=Math.min(1000,cw);cv.height=cv.width*ch/cw;g.drawImage(v,W*.1,H*.25,cw,ch,0,0,cv.width,cv.height);
       try{txt=zr.decodeWithState(new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(new ZXing.HTMLCanvasElementLuminanceSource(cv)))).getText()}catch(e){}}
-    if(txt&&!(txt===lastTxt&&Date.now()-lastAt<3000)){lastTxt=txt;lastAt=Date.now();if(navigator.vibrate)navigator.vibrate(80);stopCam();found(txt)}
+    // solo se acepta si el dígito de control cuadra y se lee igual dos veces seguidas (evita lecturas falsas)
+    if(txt&&validCode(txt)){
+      if(txt===pend&&Date.now()-pendAt<2000){pend='';if(navigator.vibrate)navigator.vibrate(80);stopCam();found(txt)}
+      else{pend=txt;pendAt=Date.now()}
+    }
   }finally{busy=false}
 }
 async function startCam(){
@@ -540,7 +545,7 @@ function stopCam(){clearInterval(timer);if(stream)stream.getTracks().forEach(t=>
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopCam()});
 $('#camBtn').addEventListener('click',startCam);
 $('#addBtn').addEventListener('click',()=>{openOv($('#add'));showScan()});
-function showScan(){$('#sForm').hidden=true;$('#sScan').hidden=false;$('#num').value='';$('#scanMsg').textContent='';startCam()}
+function showScan(){dropDraft();$('#sForm').hidden=true;$('#sScan').hidden=false;$('#num').value='';$('#scanMsg').textContent='';startCam()}
 $('#backScan').addEventListener('click',showScan);
 $('#manual').addEventListener('submit',e=>{e.preventDefault();const x=$('#num').value.replace(/\s/g,'');if(x){stopCam();found(x)}});
 $('#noCode').addEventListener('click',()=>{stopCam();fillForm({code:'',name:'',img:null},null)});
@@ -555,12 +560,19 @@ function gs1(t){
   return{gtin:o.gtin.replace(/^0/,''),date:d?(d.slice(4,6)==='00'?lastDay(2000+ +d.slice(0,2),+d.slice(2,4)):`20${d.slice(0,2)}-${d.slice(2,4)}-${d.slice(4,6)}`):null};
 }
 const AL={milk:'Leche',gluten:'Gluten',eggs:'Huevo',nuts:'Frutos de cáscara',peanuts:'Cacahuete',soybeans:'Soja',fish:'Pescado',crustaceans:'Crustáceos',molluscs:'Moluscos',celery:'Apio',mustard:'Mostaza','sesame-seeds':'Sésamo','sulphur-dioxide-and-sulphites':'Sulfitos',lupin:'Altramuz'};
+let pend='',pendAt=0;
+function checkOk(c){const d=c.split('').map(Number),k=d.pop();let s=0;d.reverse().forEach((n,i)=>s+=n*(i%2?1:3));return (10-s%10)%10===k}
+function validCode(t){const gi=gs1(t);if(gi)return true;const c=t.trim();if(!/^\d+$/.test(c))return false;return [8,12,13,14].includes(c.length)?checkOk(c):c.length>=6&&c.length<=14}
+// el mismo producto puede leerse como UPC (12 cifras) o EAN (13 con un 0 delante): se guarda siempre igual
+const norm=c=>c.length===12?'0'+c:c.length===14&&c[0]==='0'?c.slice(1):c;
 async function found(raw){
-  const gi=gs1(raw),code=(gi?gi.gtin:raw).trim(),m=$('#scanMsg');
+  const gi=gs1(raw),m=$('#scanMsg');let code=(gi?gi.gtin:raw).trim();
   if(!/^\d{6,14}$/.test(code)){m.className='msg err';m.textContent='Ese código no es de un producto. Prueba otra vez.';startCam();return}
+  code=norm(code);const alt=code.replace(/^0/,'');
+  if(!prodCache[code]&&prodCache[alt]){prodCache[code]={...prodCache[alt],code};store('nevera-prod',prodCache)}
   m.className='msg';m.textContent='Buscando el producto…';
   let p=prodCache[code]?.d?prodCache[code]:(await fetchProd(code))||(prodCache[code]?.name?prodCache[code]:null);
-  if(!p){const mine=[...items,...log].find(x=>x.code===code); // ya lo tuviste: reutiliza sus datos
+  if(!p){const mine=[...items,...log].find(x=>x.code===code||x.code===alt); // ya lo tuviste: reutiliza sus datos
     if(mine)p={code,name:mine.name,brand:mine.brand,qty:mine.qty,img:mine.img,ns:mine.ns,allergens:mine.allergens}}
   fillForm(p||{code,name:'',img:null},gi?.date,!p);
 }
@@ -593,13 +605,28 @@ function fillForm(p,date,notFound){
   $('#pSub').textContent=notFound?'No lo encuentro: escribe el nombre y toca la imagen para hacerle una foto.':!srcOf(p.img)?'Toca la imagen para hacerle una foto.':'';
   $('#pDate').value=date||'';$('#ocrMsg').textContent=date?'Fecha leída del código.':'';$('#pUnits').textContent='1';
   $('#quick').innerHTML=QUICK.map(([t,n])=>`<button type="button" class="chip" data-n="${n}" aria-pressed="false">${t}</button>`).join('');
+  $('#pCode').textContent=p.code?'Código '+p.code:'';
   if(!p.name)setTimeout(()=>$('#pName').focus(),50);
+  keepDraft();
+}
+// Android puede recargar la web al abrir la cámara para la foto: se guarda el borrador para no perderlo
+function keepDraft(){if(!draft)return;try{sessionStorage.setItem('nevera-draft',JSON.stringify({p:{...draft,d:undefined},name:$('#pName').value,brand:$('#pBrand').value,qty:$('#pQty').value,date:$('#pDate').value}))}catch(e){}}
+function dropDraft(){try{sessionStorage.removeItem('nevera-draft')}catch(e){}}
+['#pName','#pBrand','#pQty','#pDate'].forEach(s=>$(s).addEventListener('input',keepDraft));
+function restoreDraft(){
+  let s=null;try{s=JSON.parse(sessionStorage.getItem('nevera-draft'))}catch(e){}
+  if(!s?.p)return;
+  openOv($('#add'));fillForm(s.p,s.date);draft.units=s.p.units||1;$('#pUnits').textContent=draft.units;
+  $('#pName').value=s.name||'';$('#pBrand').value=s.brand||'';$('#pQty').value=s.qty||'';
+  if(s.brand||s.qty)$('#pMore').open=true;
+  $('#pSub').textContent=srcOf(s.p.img)?'He recuperado lo que estabas añadiendo.':'He recuperado lo que estabas añadiendo. Si hiciste una foto, el móvil la perdió: vuelve a tocar la imagen.';
+  keepDraft();
 }
 $('#quick').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;$('#pDate').value=addDays(+b.dataset.n);
   document.querySelectorAll('#quick .chip').forEach(c=>c.setAttribute('aria-pressed',c===b));$('#ocrMsg').textContent=''});
 $('#pDate').addEventListener('input',()=>document.querySelectorAll('#quick .chip').forEach(c=>c.setAttribute('aria-pressed','false')));
-$('#pPic').addEventListener('click',()=>takePhoto(ref=>{if(!draft)return;draft.img=ref;$('#pImg').innerHTML=thumb(ref,'');$('#pSub').textContent='Foto lista.'}));
-$('#sForm').addEventListener('click',e=>{const b=e.target.closest('[data-u]');if(!b||!draft)return;draft.units=Math.max(1,Math.min(99,draft.units+ +b.dataset.u));$('#pUnits').textContent=draft.units});
+$('#pPic').addEventListener('click',()=>{keepDraft();takePhoto(ref=>{if(!draft)return;draft.img=ref;$('#pImg').innerHTML=thumb(ref,'');$('#pSub').textContent='Foto lista.';keepDraft()})});
+$('#sForm').addEventListener('click',e=>{const b=e.target.closest('[data-u]');if(!b||!draft)return;draft.units=Math.max(1,Math.min(99,draft.units+ +b.dataset.u));$('#pUnits').textContent=draft.units;keepDraft()});
 $('#saveBtn').addEventListener('click',()=>{
   const name=$('#pName').value.trim();if(!name){$('#ocrMsg').className='msg err';$('#ocrMsg').textContent='Ponle un nombre.';$('#pName').focus();return}
   const date=$('#pDate').value||null;
@@ -609,7 +636,7 @@ $('#saveBtn').addEventListener('click',()=>{
   if(same)Object.assign(same,{name,brand,qty,img:draft.img||same.img});
   else items.push({id:newId(),code:draft.code||'',name,brand,qty,img:draft.img||null,ns:draft.ns||null,allergens:draft.allergens||[],date,units:draft.units,added:Date.now()});
   remember(draft.code,{name,brand,qty,...(draft.img?{img:draft.img}:{})});
-  saveItems();toast(`Añadido: ${name}`,false);showScan();
+  saveItems();dropDraft();draft=null;toast(`Añadido: ${name}`,false);showScan();
 });
 
 // ---------- fecha por foto (lector de texto local, Tesseract.js) ----------
@@ -659,6 +686,7 @@ let today=iso(new Date());setInterval(()=>{if(iso(new Date())!==today){today=iso
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)draw()});
 gcFotos();
 draw();
+restoreDraft();
 }
 </script>
 </body>
