@@ -12,22 +12,22 @@
 :root{color-scheme:light dark;--bg:light-dark(#fff,#121110);--ink:light-dark(#151412,#f3f0e8);--y:#ffd400;--yi:#151412;--r:light-dark(#d8341e,#ff6a4f);--o:light-dark(#c77700,#ffb020);--g:light-dark(#0b7a3b,#3ccf7a);--mute:light-dark(#5d5a54,#aaa59b);--line:light-dark(#e4e1da,#2c2a27);--card:light-dark(#faf9f6,#1c1b19);--sheet:light-dark(#fff,#171615)}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(150px + env(safe-area-inset-bottom))}
 body.lock{overflow:hidden}
 .wrap{max-width:640px;margin:0 auto}
 button{font:inherit;color:inherit}
 :focus-visible{outline:3px solid var(--r);outline-offset:2px}
 
 /* cabecera */
-.top{background:var(--y);color:var(--yi);padding:calc(16px + env(safe-area-inset-top)) max(5vw,16px) 18px}
-h1{font-size:clamp(30px,8vw,42px);line-height:1.05;margin:0 0 14px;font-weight:800}
-.sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.sum button{all:unset;cursor:pointer;background:rgba(255,255,255,.55);border-radius:14px;padding:10px 12px;border:2px solid transparent}
-.sum button[aria-pressed=true]{background:#fff;border-color:var(--yi)}
+.top{position:sticky;top:0;z-index:4;background:var(--y);color:var(--yi);padding:calc(8px + env(safe-area-inset-top)) max(5vw,16px) 8px}
+.hbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-height:48px}
+h1{font-size:24px;line-height:1.1;margin:0 auto 0 0;font-weight:800}
+.sum{display:flex;gap:6px;flex-wrap:wrap}
+.sum button{all:unset;cursor:pointer;background:rgba(255,255,255,.65);border-radius:999px;padding:0 12px;min-height:36px;display:inline-flex;align-items:center;gap:4px;font-size:14px;white-space:nowrap;border:2px solid transparent}
 .sum button:focus-visible{outline:3px solid var(--yi)}
-.sum b{display:block;font-size:28px;line-height:1.1;font-weight:800;font-variant-numeric:tabular-nums}
-.sum span{font-size:14px}
-.sum .k-gone b{color:#b3261e}.sum .k-soon b{color:#a55f00}
+.sum b{font-weight:800;font-variant-numeric:tabular-nums}
+.sum .k-gone b{color:#b3261e}.sum .k-soon b{color:#9a5800}
+.sum button[aria-pressed=true]{background:#151412;color:#fff}.sum button[aria-pressed=true] b{color:#fff}
 
 /* lista */
 main{padding:16px max(5vw,16px)}
@@ -69,9 +69,15 @@ div.pimg{background:#f3efe4;color:#8a8577}
 .card .when{padding:2px 12px 10px}
 .card .use{margin:0 10px 10px;min-height:44px;width:auto}
 /* botón añadir */
-.fab{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom));width:min(92vw,420px);min-height:60px;border:0;border-radius:18px;background:var(--yi);color:#fff;font:700 19px Rubik,sans-serif;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.25);display:flex;align-items:center;justify-content:center;gap:10px;z-index:5}
-:root .fab{background:light-dark(#151412,#ffd400);color:light-dark(#fff,#151412)}
-.fab span{font-size:28px;line-height:1;font-weight:500}
+.fab{position:fixed;right:max(16px,calc(50vw - 304px));bottom:calc(76px + env(safe-area-inset-bottom));width:60px;height:60px;border-radius:50%;border:0;background:var(--y);color:#151412;font:400 38px/1 Rubik,sans-serif;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.28);display:flex;align-items:center;justify-content:center;padding-bottom:3px;z-index:6}
+/* barra de abajo */
+.bnav{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--sheet);border-top:1px solid var(--line);display:grid;grid-template-columns:1fr 1fr;padding-bottom:env(safe-area-inset-bottom)}
+.bnav button{border:0;background:none;min-height:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:13px;font-weight:600;color:var(--mute);cursor:pointer}
+.bnav button[aria-selected=true]{color:var(--ink)}
+.ic{position:relative;display:flex;padding:3px 18px;border-radius:999px}
+.bnav button[aria-selected=true] .ic{background:var(--y);color:#151412}
+.ic svg{width:24px;height:24px}
+.nb{position:absolute;top:-4px;right:4px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--ink);color:var(--bg);font-size:11px;line-height:18px;text-align:center}
 
 /* hojas */
 .ov{position:fixed;inset:0;z-index:10;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center}
@@ -113,13 +119,10 @@ label.lb{display:block;font-weight:600;margin:18px 0 8px}
 .acts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:18px}
 
 /* aviso con deshacer */
-.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(88px + env(safe-area-inset-bottom));z-index:20;background:#151412;color:#fff;border-radius:14px;padding:8px 8px 8px 16px;display:flex;align-items:center;gap:12px;width:min(92vw,420px);box-shadow:0 8px 24px rgba(0,0,0,.3)}
+.toast{position:fixed;left:max(16px,calc(50vw - 304px));bottom:calc(80px + env(safe-area-inset-bottom));z-index:20;background:#151412;color:#fff;border-radius:14px;padding:8px 8px 8px 16px;display:flex;align-items:center;gap:12px;width:min(calc(100vw - 108px),440px);box-shadow:0 8px 24px rgba(0,0,0,.3)}
 .toast span{flex:1}
 .toast button{min-height:44px;padding:0 14px;border:0;border-radius:10px;background:var(--y);color:#151412;font-weight:700;cursor:pointer}
 /* pestañas */
-.tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:rgba(0,0,0,.08);border-radius:14px;padding:4px;margin-top:12px}
-.tabs button{min-height:44px;border:0;border-radius:10px;background:transparent;color:var(--yi);font-weight:600;cursor:pointer}
-.tabs button[aria-selected=true]{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.15)}
 /* historial */
 .hsum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:4px 0 8px}
 .hsum div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
@@ -174,16 +177,11 @@ label.lb{display:block;font-weight:600;margin:18px 0 8px}
 </style>
 </head>
 <body>
-<header class="top"><div class="wrap">
-  <h1>Mi nevera</h1>
+<header class="top"><div class="wrap hbar">
+  <h1 id="title">Mi nevera</h1>
   <div class="sum" id="sum">
-    <button type="button" class="k-gone" data-f="gone" aria-pressed="false"><b id="cGone">0</b><span>Caducados</span></button>
-    <button type="button" class="k-soon" data-f="week" aria-pressed="false"><b id="cWeek">0</b><span>Esta semana</span></button>
-    <button type="button" data-f="all" aria-pressed="true"><b id="cAll">0</b><span>En total</span></button>
-  </div>
-  <div class="tabs" role="tablist">
-    <button type="button" role="tab" id="tabN" aria-selected="true" aria-controls="vN">En la nevera</button>
-    <button type="button" role="tab" id="tabH" aria-selected="false" aria-controls="vH">Historial</button>
+    <button type="button" class="k-gone" data-f="gone" aria-pressed="false"><b id="cGone">0</b> <span id="lGone">caducados</span></button>
+    <button type="button" class="k-soon" data-f="week" aria-pressed="false"><b id="cWeek">0</b> <span id="lWeek">esta semana</span></button>
   </div>
 </div></header>
 
@@ -195,7 +193,11 @@ label.lb{display:block;font-weight:600;margin:18px 0 8px}
   <section id="vH" role="tabpanel" aria-labelledby="tabH" hidden></section>
 </div></main>
 
-<button class="fab" id="addBtn" type="button"><span>+</span> Añadir alimento</button>
+<button class="fab" id="addBtn" type="button" aria-label="Añadir alimento">+</button>
+<nav class="bnav" role="tablist" aria-label="Secciones">
+  <button type="button" role="tab" id="tabN" aria-selected="true" aria-controls="vN"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="2.5" width="14" height="19" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5 9.5h14M8.5 5.5v2M8.5 12.5v3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><b class="nb" id="cAll" hidden>0</b></span>Nevera</button>
+  <button type="button" role="tab" id="tabH" aria-selected="false" aria-controls="vH"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7v5l3.5 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Historial</button>
+</nav>
 
 <!-- Añadir -->
 <div class="ov" id="add" hidden><div class="sheet full wrap" role="dialog" aria-modal="true" aria-labelledby="addT">
@@ -327,9 +329,11 @@ const srcOf=img=>!img?null:img.startsWith('foto:')?(fotos[img.slice(5)]||null):/
 const thumb=(img,name,cls='th')=>srcOf(img)?`<img class="${cls}" src="${esc(srcOf(img))}" alt="">`:`<div class="${cls}" aria-hidden="true">${esc((name||'?').trim().charAt(0).toUpperCase())}</div>`;
 function draw(){
   const all=items.map(x=>({...x,n:x.date?left(x.date):null}));
-  $('#cGone').textContent=all.filter(x=>x.n!=null&&x.n<0).length;
-  $('#cWeek').textContent=all.filter(x=>x.n!=null&&x.n>=0&&x.n<=7).length;
-  $('#cAll').textContent=all.length;
+  const ng=all.filter(x=>x.n!=null&&x.n<0).length,nw=all.filter(x=>x.n!=null&&x.n>=0&&x.n<=7).length;
+  $('#cGone').textContent=ng;$('#lGone').textContent=ng===1?'caducado':'caducados';
+  $('#cWeek').textContent=nw;$('#lWeek').textContent='esta semana';
+  $('[data-f=gone]').hidden=!ng&&filter!=='gone';$('[data-f=week]').hidden=!nw&&filter!=='week';
+  $('#cAll').textContent=all.length;$('#cAll').hidden=!all.length;
   document.querySelectorAll('#sum button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.f===filter));
   $('#q').hidden=items.length<8;
   let l=all.filter(x=>filter==='all'||(filter==='gone'?x.n!=null&&x.n<0:x.n!=null&&x.n>=0&&x.n<=7));
@@ -384,7 +388,7 @@ function removeAll(id,why){
 // ---------- pestañas e historial ----------
 function tab(h){
   $('#tabN').setAttribute('aria-selected',!h);$('#tabH').setAttribute('aria-selected',h);
-  $('#vN').hidden=h;$('#vH').hidden=!h;$('#sum').hidden=h;$('#addBtn').hidden=h;
+  $('#vN').hidden=h;$('#vH').hidden=!h;$('#sum').hidden=h;$('#addBtn').hidden=h;$('#title').textContent=h?'Historial':'Mi nevera';
   if(h)drawHist();scrollTo(0,0);
 }
 $('#tabN').addEventListener('click',()=>tab(false));$('#tabH').addEventListener('click',()=>tab(true));
