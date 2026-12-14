@@ -461,8 +461,8 @@ textarea.notes{width:100%;margin-top:8px;resize:vertical;min-height:72px;line-he
 {
 // ---------- configuración de la base de datos (Supabase) ----------
 // Si están vacías, la web funciona como antes: todo se guarda solo en el móvil.
-const SB_URL='';  // dirección del proyecto, p. ej. https://abcd1234.supabase.co
-const SB_KEY='';  // clave pública (anon o publishable). Nunca la «service_role» o «secret».
+const SB_URL='https://deinjrhsddafdnahluej.supabase.co';  // dirección del proyecto
+const SB_KEY='sb_publishable_OLh-yTZJcMIzWXxlBbaHVw_UNt4wjHy';  // clave pública (publishable). Nunca la «service_role» o «secret».
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
