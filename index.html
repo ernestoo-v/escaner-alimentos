@@ -181,6 +181,16 @@ label.lb{display:block;font-weight:700;margin:18px 0 8px}
 .sw::before{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .15s}
 .sw:checked{background:var(--acc)}.sw:checked::before{transform:translateX(20px)}
 #sMsg .acts{margin-top:10px}
+/* cuenta */
+.login{position:fixed;inset:0;z-index:40;background:var(--bg);overflow-y:auto;display:flex;align-items:flex-start;justify-content:center;padding:calc(48px + env(safe-area-inset-top)) 20px 40px}
+.lcard{width:100%;max-width:400px}
+.llogo{width:64px;height:64px;border-radius:20px;background:var(--acc) var(--leaf) center/38px no-repeat;margin-bottom:14px;box-shadow:0 10px 24px color-mix(in srgb,var(--acc) 35%,transparent)}
+.ltitle{font-size:32px;font-weight:800;letter-spacing:-.02em;margin:0;color:var(--ink);display:block}
+.lsub{color:var(--mute);margin:6px 0 18px}
+.login .in{width:100%;background:var(--surf)}
+#lMove .acts{margin-top:12px}
+.sr span.cloud,.cloud{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--acc);margin-right:6px;vertical-align:1px}
+.cloud.busy{background:var(--o)}.cloud.err{background:var(--r)}
 /* aviso con deshacer */
 .toast{position:fixed;left:max(16px,calc(50vw - 304px));bottom:calc(84px + env(safe-area-inset-bottom));z-index:20;background:light-dark(#15241c,#e7efe9);color:light-dark(#fff,#15241c);border-radius:16px;padding:8px 8px 8px 16px;display:flex;align-items:center;gap:12px;width:min(calc(100vw - 110px),440px);box-shadow:0 10px 28px rgba(0,0,0,.25);font-size:15px}
 .toast span{flex:1}
@@ -286,6 +296,13 @@ textarea.notes{width:100%;margin-top:8px;resize:vertical;min-height:72px;line-he
     <div id="cList"></div>
   </section>
   <section id="vS" role="tabpanel" aria-labelledby="tabS" hidden>
+    <div id="acc" hidden>
+      <h2>Tu cuenta</h2>
+      <div class="setc">
+        <div class="sr"><div><b id="accMail"></b><span id="accState">Conectando…</span></div><button class="btn" id="accSync" type="button">Sincronizar</button></div>
+        <button class="link" id="accOut" type="button">Cerrar sesión en este móvil</button>
+      </div>
+    </div>
     <h2>Apariencia</h2>
     <div class="setc">
       <div class="sr"><div><b>Tema</b><span>Claro, oscuro o igual que el móvil</span></div></div>
@@ -303,7 +320,7 @@ textarea.notes{width:100%;margin-top:8px;resize:vertical;min-height:72px;line-he
       <div class="step"><button type="button" data-od="-1" aria-label="Un día menos">−</button><output id="sOpen">3</output><button type="button" data-od="1" aria-label="Un día más">+</button></div></div></div>
     <h2>Tus datos</h2>
     <div class="setc">
-      <p class="note2">Se guardan solo en este móvil. Haz una copia de vez en cuando para no perderlos o para pasarlos a otro móvil.</p>
+      <p class="note2" id="dataNote">Se guardan solo en este móvil. Haz una copia de vez en cuando para no perderlos o para pasarlos a otro móvil.</p>
       <div class="acts" style="margin-top:0"><button class="btn dark" id="sExp" type="button">Hacer copia</button><label class="btn" for="sImpF">Recuperar copia</label></div>
       <input type="file" id="sImpF" accept="application/json,.json" hidden>
       <div class="msg" id="sMsg"></div>
@@ -420,11 +437,32 @@ textarea.notes{width:100%;margin-top:8px;resize:vertical;min-height:72px;line-he
   <div style="text-align:center;margin-top:6px"><button class="link" id="oEat" type="button">No, me lo acabo ahora</button></div>
 </div></div>
 
+<!-- Cuenta -->
+<div class="login" id="login" hidden><div class="lcard">
+  <div class="llogo" aria-hidden="true"></div>
+  <h2 class="ltitle">Mi nevera</h2>
+  <p class="lsub" id="lSub">Entra con tu cuenta para tener tu nevera en cualquier móvil.</p>
+  <form id="lForm" novalidate>
+    <label class="lb" for="lEmail">Correo</label>
+    <input class="in" id="lEmail" type="email" autocomplete="email" inputmode="email" placeholder="tu@correo.com" required>
+    <label class="lb" for="lPass">Contraseña</label>
+    <input class="in" id="lPass" type="password" autocomplete="current-password" placeholder="Mínimo 6 caracteres" required minlength="6">
+    <button class="btn main" id="lIn" type="submit" style="margin-top:18px">Entrar</button>
+    <button class="btn" id="lUp" type="button" style="width:100%;margin-top:8px">Crear cuenta nueva</button>
+  </form>
+  <div class="msg" id="lMsg" role="alert"></div>
+  <div id="lMove" hidden></div>
+</div></div>
+
 <div class="toast" id="toast" hidden role="status"><span id="tMsg"></span><button type="button" id="tUndo">Deshacer</button></div>
 
 <script src="https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js"></script>
 <script>
 {
+// ---------- configuración de la base de datos (Supabase) ----------
+// Si están vacías, la web funciona como antes: todo se guarda solo en el móvil.
+const SB_URL='';  // dirección del proyecto, p. ej. https://abcd1234.supabase.co
+const SB_KEY='';  // clave pública (anon o publishable). Nunca la «service_role» o «secret».
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
@@ -441,14 +479,16 @@ const state=n=>n==null?'none':n<0?'gone':n<=2?'soon':n<=S.soon?'week':'ok';
 
 // ---------- datos (en este móvil) ----------
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
-const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}if(CLOUD_KEYS.includes(k))cloudChanged()};
+var CLOUD_KEYS=['nevera-items','nevera-log','nevera-compra','nevera-prod','nevera-ajustes','nevera-dur'],cloudOn=false,cloudApplying=false,cloudTimer=null;
+function cloudChanged(){if(!cloudOn||cloudApplying)return;try{localStorage.setItem('nevera-dirty','1')}catch(e){}clearTimeout(cloudTimer);cloudTimer=setTimeout(()=>cloudPush(),1200);cloudUI()}
 let items=load('nevera-items',null);
 if(!items){ // trae lo que hubiera en «Mi despensa» de la versión anterior
   items=load('esc-desp',[]).map(x=>({id:String(x.id),code:x.c,name:x.n||x.c,date:x.d,units:1,added:Date.now()}));store('nevera-items',items);
 }
 const prodCache=load('nevera-prod',{});
 let spaceWarned=0;
-const saveItems=()=>{let ok=true;try{localStorage.setItem('nevera-items',JSON.stringify(items))}catch(e){ok=false}
+const saveItems=()=>{let ok=true;try{localStorage.setItem('nevera-items',JSON.stringify(items))}catch(e){ok=false}cloudChanged();
   if(!ok&&Date.now()-spaceWarned>60000){spaceWarned=Date.now();toast('No queda espacio en el móvil: haz una copia en Ajustes y borra fotos o historial',false)}
   draw();if(lastAdded)hiLast()};
 // fotos hechas por ti: pequeñas (240 px) y guardadas aparte
@@ -479,7 +519,7 @@ const logOut=(it,why,units)=>{log.push({id:newId(),added:it.added||null,code:it.
 
 // ---------- lista ----------
 let filter='all',q='',view=load('nevera-vista','grid');
-const srcOf=img=>!img?null:img.startsWith('foto:')?(fotos[img.slice(5)]||null):/^https:\/\//.test(img)?img:null;
+const srcOf=img=>!img?null:img.startsWith('foto:')?(fotos[img.slice(5)]||(cloudFoto(img.slice(5)),null)):/^https:\/\//.test(img)?img:null;
 const thumb=(img,name,cls='th')=>srcOf(img)?`<img class="${cls}" src="${esc(srcOf(img))}" alt="">`:`<div class="${cls}" aria-hidden="true">${esc((name||'?').trim().charAt(0).toUpperCase())}</div>`;
 const PLACES=[['nevera','Nevera'],['congelador','Congelador'],['despensa','Despensa']];
 const placeName=k=>(PLACES.find(p=>p[0]===k)||PLACES[0])[1];
@@ -585,6 +625,7 @@ function drawSet(){
   const mark=(id,v)=>document.querySelectorAll(id+' button').forEach(b=>b.setAttribute('aria-checked',b.dataset.v===String(v)));
   mark('#sTheme',S.theme);mark('#sView',view);mark('#sSoon',S.soon);
   $('#sOpen').textContent=durTxt(S.openDays);
+  cloudUI();
   $('#sStats').textContent=`${items.length} ${items.length===1?'alimento':'alimentos'} en la nevera · ${log.length} en el historial · ${Object.keys(fotos).length} fotos · ${kb()<1?'menos de 1':kb()} KB usados`;
 }
 $('#sTheme').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;S.theme=b.dataset.v;saveS();applyTheme();drawSet()});
@@ -592,7 +633,7 @@ $('#sView').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if
 $('#sSoon').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;S.soon=+b.dataset.v;saveS();draw();drawSet()});
 $('#vS').addEventListener('click',e=>{const b=e.target.closest('[data-od]');if(!b)return;S.openDays=Math.max(1,Math.min(60,S.openDays+ +b.dataset.od));saveS();drawSet()});
 $('#sExp').addEventListener('click',()=>{
-  const data={app:'mi-nevera',version:1,at:Date.now(),items,log,prod:prodCache,fotos,compra,ajustes:S,vista:view};
+  const data={app:'mi-nevera',version:1,at:Date.now(),items,log,prod:prodCache,fotos,compra,ajustes:S,dur:durs,vista:view};
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));
   a.download=`mi-nevera-${iso(new Date())}.json`;document.body.appendChild(a);a.click();a.remove();
   const m=$('#sMsg');m.className='msg';m.textContent='Copia guardada en la carpeta de descargas del móvil.';
@@ -609,11 +650,13 @@ $('#sMsg').addEventListener('click',e=>{
   if(e.target.id!=='impOk'||!impData)return;const d=impData;
   const ok=storeOk('nevera-items',d.items)&&storeOk('nevera-log',d.log||[])&&storeOk('nevera-prod',d.prod||{})&&storeOk('nevera-fotos',d.fotos||{})&&storeOk('nevera-ajustes',d.ajustes||S)&&storeOk('nevera-vista',d.vista||'grid')&&storeOk('nevera-compra',d.compra||[]);
   if(!ok){$('#sMsg').className='msg err';$('#sMsg').textContent='No hay espacio suficiente en el móvil para esta copia.';return}
+  try{localStorage.setItem('nevera-dirty','1');if(d.dur)localStorage.setItem('nevera-dur',JSON.stringify(d.dur))}catch(e){}
   location.reload();
 });
 let delArm=0;
 $('#sDel').addEventListener('click',()=>{
-  if(Date.now()-delArm>4000){delArm=Date.now();$('#sDel').textContent='Pulsa otra vez para borrarlo todo';setTimeout(()=>{$('#sDel').textContent='Borrar todos los datos'},4000);return}
+  if(Date.now()-delArm>4000){delArm=Date.now();$('#sDel').textContent='Pulsa otra vez para borrarlo todo';setTimeout(()=>{$('#sDel').textContent=cloudOn&&cloudUid?'Borrar todos mis datos de la cuenta':'Borrar todos los datos'},4000);return}
+  if(cloudOn&&cloudUid)return cloudWipe();
   try{Object.keys(localStorage).filter(k=>k.startsWith('nevera-')||k.startsWith('esc-')).forEach(k=>localStorage.removeItem(k))}catch(e){}
   location.reload();
 });
@@ -1043,6 +1086,179 @@ $('#cCopy').addEventListener('click',async()=>{const t=listText();let ok=false;
   toast(ok?'Lista copiada: pégala donde quieras':'No se ha podido copiar',false)});
 $('#cSend').addEventListener('click',async()=>{try{await navigator.share({text:listText()})}catch(e){}});
 drawCompra();
+
+// ---------- cuentas y base de datos (Supabase) ----------
+// Cada cambio se guarda en el móvil al instante y se sube a la cuenta 1 segundo después.
+// Al abrir la web, al volver a ella y cada minuto se bajan los cambios hechos desde otro móvil.
+var sb=null,cloudUid=null,cloudMail='',cloudBusy=false,cloudAgain=false,cloudErr='',cloudLast=0,cloudReady=false;
+var fotoQ=new Set(),fotoFail=new Set(),redrawT=null;
+const TABLES=['alimentos','historial','compra','productos','ajustes'];
+const isDirty=()=>{try{return localStorage.getItem('nevera-dirty')==='1'}catch(e){return false}};
+const setDirty=v=>{try{v?localStorage.setItem('nevera-dirty','1'):localStorage.removeItem('nevera-dirty')}catch(e){}};
+let csnap=load('nevera-csnap',{});
+const saveCsnap=()=>{try{localStorage.setItem('nevera-csnap',JSON.stringify(csnap))}catch(e){}};
+function localTables(){
+  const by=a=>Object.fromEntries(a.filter(x=>x&&x.id).map(x=>[String(x.id),x]));
+  return{alimentos:by(items),historial:by(log),compra:by(compra),productos:{...prodCache},ajustes:{ajustes:{...S},duraciones:{...durs}}};
+}
+const LOCAL_KEYS=['nevera-items','nevera-log','nevera-compra','nevera-prod','nevera-fotos','nevera-dur','nevera-csnap','nevera-dirty','nevera-uid','esc-desp'];
+function clearLocal(){try{LOCAL_KEYS.forEach(k=>localStorage.removeItem(k));sessionStorage.removeItem('nevera-draft')}catch(e){}}
+const hasLocalData=()=>items.length||log.length||compra.length;
+
+function cloudUI(){
+  $('#acc').hidden=!cloudOn||!cloudUid;
+  $('#dataNote').textContent=cloudOn&&cloudUid?'Están en tu cuenta y en este móvil. También puedes guardar una copia en un archivo.':'Se guardan solo en este móvil. Haz una copia de vez en cuando para no perderlos o para pasarlos a otro móvil.';
+  $('#sDel').textContent=cloudOn&&cloudUid?'Borrar todos mis datos de la cuenta':'Borrar todos los datos';
+  if(!cloudOn||!cloudUid)return;
+  $('#accMail').textContent=cloudMail;
+  const st=cloudBusy?'Guardando…':cloudErr?cloudErr:isDirty()?'Cambios pendientes de guardar':'Todo guardado en tu cuenta';
+  $('#accState').innerHTML=`<span class="cloud ${cloudBusy?'busy':cloudErr?'err':''}"></span>${esc(st)}${cloudLast&&!cloudBusy&&!cloudErr?' · '+esc(agoTxt(cloudLast)):''}`;
+}
+const agoTxt=t=>{const m=Math.round((Date.now()-t)/60000);return m<1?'ahora mismo':m<60?`hace ${m} min`:`hace ${Math.round(m/60)} h`};
+const netMsg=e=>!navigator.onLine?'Sin conexión: se guardará luego':(e?.message||'').match(/JWT|token|auth/i)?'La sesión ha caducado: vuelve a entrar':'No se ha podido guardar: se reintentará';
+
+function dataUrlBlob(u){const[h,b]=u.split(',');const bin=atob(b),a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);return new Blob([a],{type:h.slice(5).split(';')[0]})}
+async function cloudPush(){
+  if(!cloudOn||!sb||!cloudUid||!cloudReady)return;
+  if(cloudBusy){cloudAgain=true;return}
+  cloudBusy=true;cloudErr='';cloudUI();
+  try{
+    // 1) fotos nuevas
+    csnap.fotos=csnap.fotos||{};
+    const refs=new Set([...items,...log,...compra,...Object.values(prodCache)].map(x=>x?.img).filter(x=>x?.startsWith('foto:')).map(x=>x.slice(5)));
+    for(const id of refs){
+      if(csnap.fotos[id]||!fotos[id])continue;
+      const {error}=await sb.storage.from('fotos').upload(`${cloudUid}/${id}.jpg`,dataUrlBlob(fotos[id]),{upsert:true,contentType:'image/jpeg'});
+      if(error)throw error;csnap.fotos[id]=1;saveCsnap();
+    }
+    // 2) filas nuevas o cambiadas, y filas borradas
+    const cur=localTables();
+    for(const t of TABLES){
+      const old=csnap[t]||{},now=cur[t],up=[],del=[];
+      for(const id in now){const j=JSON.stringify(now[id]);if(old[id]!==j)up.push({user_id:cloudUid,id,datos:now[id],_j:j})}
+      for(const id in old)if(!(id in now))del.push(id);
+      for(let i=0;i<up.length;i+=200){const part=up.slice(i,i+200);
+        const {error}=await sb.from(t).upsert(part.map(({_j,...r})=>r),{onConflict:'user_id,id'});if(error)throw error;
+        csnap[t]=csnap[t]||{};for(const r of part)csnap[t][r.id]=r._j;saveCsnap()}
+      for(let i=0;i<del.length;i+=100){const part=del.slice(i,i+100);
+        const {error}=await sb.from(t).delete().in('id',part);if(error)throw error;
+        for(const id of part)delete csnap[t][id];saveCsnap()}
+    }
+    setDirty(false);cloudLast=Date.now();
+  }catch(e){cloudErr=netMsg(e);console.warn('nube',e)}
+  finally{cloudBusy=false;cloudUI();if(cloudAgain){cloudAgain=false;cloudPush()}}
+}
+async function selectAll(t){
+  const out=[];for(let from=0;;from+=1000){
+    const {data,error}=await sb.from(t).select('id,datos').range(from,from+999);if(error)throw error;
+    out.push(...data);if(data.length<1000)break}
+  return out;
+}
+async function cloudPull(){
+  if(!cloudOn||!sb||!cloudUid||cloudBusy)return;
+  if(isDirty()){await cloudPush();if(!isDirty()&&!cloudBusy)return cloudPull();return} // primero se suben los cambios de este móvil
+  cloudBusy=true;cloudErr='';cloudUI();
+  try{
+    const rem={};for(const t of TABLES)rem[t]=await selectAll(t);
+    if(isDirty()){cloudBusy=false;cloudPush();return} // se ha cambiado algo mientras tanto
+    cloudApplying=true;
+    const val=t=>rem[t].map(r=>r.datos);
+    items=val('alimentos');log=val('historial');compra=val('compra');
+    for(const k in prodCache)delete prodCache[k];for(const r of rem.productos)prodCache[r.id]=r.datos;
+    const aj=rem.ajustes.find(r=>r.id==='ajustes'),du=rem.ajustes.find(r=>r.id==='duraciones');
+    if(aj)Object.assign(S,aj.datos);if(du)durs=du.datos||{};
+    store('nevera-items',items);store('nevera-log',log);store('nevera-compra',compra);store('nevera-prod',prodCache);store('nevera-ajustes',S);store('nevera-dur',durs);
+    csnap={fotos:csnap.fotos||{}};for(const t of TABLES){csnap[t]={};for(const r of rem[t])csnap[t][r.id]=JSON.stringify(r.datos)}
+    for(const x of [...items,...log,...compra,...Object.values(prodCache)])if(x?.img?.startsWith('foto:'))csnap.fotos[x.img.slice(5)]=1;
+    saveCsnap();cloudApplying=false;cloudLast=Date.now();
+    applyTheme();draw();drawHist();drawCompra();if(!$('#vS').hidden)drawSet();
+  }catch(e){cloudApplying=false;cloudErr=netMsg(e);console.warn('nube',e)}
+  finally{cloudBusy=false;cloudUI()}
+}
+// fotos que están en la cuenta pero no en este móvil: se bajan y se guardan
+function cloudFoto(id){
+  if(!cloudOn||!sb||!cloudUid||fotoQ.has(id)||fotoFail.has(id))return;fotoQ.add(id);
+  sb.storage.from('fotos').download(`${cloudUid}/${id}.jpg`).then(({data,error})=>{
+    if(error||!data){fotoFail.add(id);return}
+    const r=new FileReader();r.onload=()=>{fotos[id]=r.result;storeOk('nevera-fotos',fotos);
+      clearTimeout(redrawT);redrawT=setTimeout(()=>{draw();drawHist();drawCompra()},150)};r.readAsDataURL(data);
+  }).catch(()=>fotoFail.add(id)).finally(()=>fotoQ.delete(id));
+}
+async function cloudWipe(){ // «Borrar todos mis datos»: en la cuenta y en el móvil
+  try{
+    for(const t of TABLES){const {error}=await sb.from(t).delete().eq('user_id',cloudUid);if(error)throw error}
+    const {data}=await sb.storage.from('fotos').list(cloudUid,{limit:1000});
+    if(data?.length)await sb.storage.from('fotos').remove(data.map(f=>`${cloudUid}/${f.name}`));
+    clearLocal();try{localStorage.setItem('nevera-uid',cloudUid)}catch(e){}location.reload();
+  }catch(e){toast('No se ha podido borrar: revisa la conexión',false)}
+}
+
+// ---------- pantalla de entrada ----------
+function showLogin(msg){$('#login').hidden=false;document.body.classList.add('lock');$('#lMsg').className='msg';$('#lMsg').textContent=msg||'';$('#lForm').hidden=false;$('#lMove').hidden=true}
+function hideLogin(){$('#login').hidden=true;if([...document.querySelectorAll('.ov')].every(o=>o.hidden))document.body.classList.remove('lock')}
+const authMsg=e=>{const m=(e?.message||'').toLowerCase();
+  return m.includes('invalid login')?'Correo o contraseña incorrectos.':m.includes('already registered')||m.includes('already been registered')?'Ese correo ya tiene cuenta: pulsa «Entrar».':
+    m.includes('password')&&m.includes('6')?'La contraseña debe tener al menos 6 caracteres.':m.includes('email')&&m.includes('confirm')?'Tienes que confirmar el correo antes de entrar (revisa tu bandeja).':
+    m.includes('valid email')||m.includes('invalid email')?'Ese correo no es válido.':!navigator.onLine?'No hay conexión a internet.':'No se ha podido: '+(e?.message||'error')};
+async function doAuth(signup){
+  const email=$('#lEmail').value.trim(),password=$('#lPass').value,m=$('#lMsg');m.className='msg err';
+  if(!/^\S+@\S+\.\S+$/.test(email)){m.textContent='Escribe tu correo.';$('#lEmail').focus();return}
+  if(password.length<6){m.textContent='La contraseña debe tener al menos 6 caracteres.';$('#lPass').focus();return}
+  m.className='msg';m.textContent=signup?'Creando la cuenta…':'Entrando…';$('#lIn').disabled=$('#lUp').disabled=true;
+  try{
+    const r=signup?await sb.auth.signUp({email,password}):await sb.auth.signInWithPassword({email,password});
+    if(r.error)throw r.error;
+    if(!r.data.session){m.className='msg';m.textContent='Cuenta creada. Revisa tu correo para confirmarla y luego pulsa «Entrar».';return}
+    await afterLogin(r.data.session.user);
+  }catch(e){m.className='msg err';m.textContent=authMsg(e)}
+  finally{$('#lIn').disabled=$('#lUp').disabled=false}
+}
+$('#lForm').addEventListener('submit',e=>{e.preventDefault();doAuth(false)});
+$('#lUp').addEventListener('click',()=>doAuth(true));
+async function afterLogin(user){
+  cloudUid=user.id;cloudMail=user.email||'';
+  const owner=load('nevera-uid',null);
+  if(owner&&owner!==cloudUid){clearLocal();items=[];log=[];compra=[];for(const k in prodCache)delete prodCache[k];csnap={}} // datos de otra cuenta
+  if(!owner&&hasLocalData()){ // datos de antes de tener cuenta: ¿subirlos?
+    $('#lForm').hidden=true;$('#lMsg').textContent='';$('#lMove').hidden=false;
+    $('#lMove').innerHTML=`<p>En este móvil tienes ${items.length} ${items.length===1?'alimento':'alimentos'}, ${log.length} en el historial y ${compra.length} en la compra. ¿Los guardas en tu cuenta?</p>
+      <div class="acts"><button class="btn dark" type="button" id="mvYes">Sí, guardarlos</button><button class="btn" type="button" id="mvNo">No, empezar de cero</button></div>`;
+    const ans=await new Promise(ok=>{$('#mvYes').onclick=()=>ok(true);$('#mvNo').onclick=()=>ok(false)});
+    if(ans){csnap={};saveCsnap();setDirty(true)}
+    else{clearLocal();items=[];log=[];compra=[];for(const k in prodCache)delete prodCache[k];csnap={};saveCsnap();draw()}
+  }
+  try{localStorage.setItem('nevera-uid',cloudUid)}catch(e){}
+  cloudReady=true;hideLogin();cloudUI();draw();
+  await cloudPull();
+}
+$('#accSync').addEventListener('click',()=>isDirty()?cloudPush():cloudPull());
+$('#accOut').addEventListener('click',async()=>{
+  if(isDirty())await cloudPush();
+  if(isDirty()&&!confirmOut){confirmOut=true;$('#accState').textContent='Hay cambios sin guardar. Pulsa otra vez para salir igualmente.';return}
+  try{await sb.auth.signOut()}catch(e){}
+  clearLocal();location.reload();
+});
+var confirmOut=false;
+
+async function cloudStart(){
+  if(!SB_URL||!SB_KEY)return;           // sin configurar: todo en el móvil, como antes
+  cloudOn=true;
+  try{
+    await new Promise((ok,ko)=>{const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js';sc.onload=ok;sc.onerror=ko;document.head.appendChild(sc)});
+    sb=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,storageKey:'nevera-sesion'}});
+    const {data:{session}}=await sb.auth.getSession();
+    if(session)await afterLogin(session.user);else showLogin();
+    sb.auth.onAuthStateChange((ev,ses)=>{if(ev==='SIGNED_OUT'&&cloudUid){cloudUid=null;showLogin('Se ha cerrado la sesión.')}});
+  }catch(e){
+    // sin internet al abrir: se usa lo guardado en el móvil y se reintenta luego
+    if(load('nevera-uid',null)){cloudUid=load('nevera-uid',null);cloudErr='Sin conexión: usando lo guardado en el móvil';cloudUI();addEventListener('online',()=>location.reload(),{once:true})}
+    else showLogin('No se ha podido conectar. Revisa tu conexión a internet.');
+  }
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&cloudReady)cloudPull()});
+addEventListener('online',()=>{if(cloudReady)isDirty()?cloudPush():cloudPull()});
+setInterval(()=>{if(cloudReady&&!document.hidden)cloudPull();else cloudUI()},60000);
+cloudStart();
 
 gcFotos();
 draw();
